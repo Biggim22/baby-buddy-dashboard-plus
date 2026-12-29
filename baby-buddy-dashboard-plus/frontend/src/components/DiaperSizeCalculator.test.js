@@ -64,7 +64,7 @@ describe("diaper stock forecast", () => {
     const linear = calculateDiaperForecast({ ...base, weights });
     const who = calculateDiaperForecast({ ...base, weights, birthDate: ago(200), childSex: "female" });
     expect(who.usesWho).toBe(true);
-    expect(who.expectedDays).toBeGreaterThan(linear.expectedDays);
+    expect(who.upperDays).toBeGreaterThan(linear.upperDays);
     expect(who.lowerDays).toBeLessThan(who.expectedDays);
     expect(who.expectedDays).toBeLessThan(who.upperDays);
   });
@@ -89,5 +89,23 @@ describe("diaper stock forecast", () => {
     expect(before.switchAt).toBe(9);
     expect(at(before.switchAt).recommended.label).toBe("4");
     expect(before.nextLabel).toBe("4");
+  });
+
+  it("expects the typical wear time and keeps the weight-based date as upper bound", () => {
+    // Size 3 is recommended from 7 kg, reached 30 days ago; typical wear time 5.8 months.
+    const weights = [[0, 7.2], [30, 7], [60, 6.8]].map(([days, weight]) => ({ date: ago(days), weight }));
+    const result = calculateDiaperForecast({ ...base, fit: "auto", weights });
+    expect(result.chosen.label).toBe("3");
+    expect(result.expectedDays).toBeCloseTo(5.8 * 30.44 - 30, 0);
+    expect(result.upperDays).toBeCloseTo(270, 0);
+  });
+
+  it("never expects a switch later than the weight allows, nor immediately for slow gainers", () => {
+    const fast = [[0, 8.4], [20, 7.8], [40, 7.2]].map(([days, weight]) => ({ date: ago(days), weight }));
+    const fastResult = calculateDiaperForecast({ ...base, fit: "auto", weights: fast });
+    expect(fastResult.expectedDays).toBeCloseTo(fastResult.upperDays, 5);
+    const slow = [[0, 8.0], [28, 7.9], [56, 7.8], [300, 7.0]].map(([days, weight]) => ({ date: ago(days), weight }));
+    const slowResult = calculateDiaperForecast({ ...base, fit: "auto", weights: slow });
+    expect(slowResult.expectedDays).toBeCloseTo(slowResult.upperDays / 2, 5);
   });
 });

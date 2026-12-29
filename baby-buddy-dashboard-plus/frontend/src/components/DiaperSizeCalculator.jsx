@@ -36,6 +36,10 @@ function forecastDate(days) {
 const DAY_MS = 86400000;
 const MAX_FORECAST_DAYS = 730;
 const SWITCH_PROGRESS = 0.75;
+// Typical wear time per size in months, as published by Pampers (size 1 includes newborn):
+// https://www.pampers.com/baby/diapering/article/diaper-size-and-weight-chart
+const TYPICAL_WEAR_MONTHS = { 1: 3.3, 2: 2.8, 3: 5.8, 4: 6.8, 5: 5.0, 6: 5.8 };
+const DAYS_PER_MONTH = 30.44;
 
 // Current gain in kg/day: a straight-line fit through the last eight weeks. Plateaus and
 // losses count too; leaving them out would systematically overestimate growth. The window
@@ -55,28 +59,45 @@ function recentGrowth(validWeights) {
   return { count: used.length, span, rate: covariance / variance };
 }
 
-// Returns fast/expected/slow functions giving the days until a target weight is reached.
+// Days until the child reaches a target weight. With a WHO reference the child stays on its
+// own percentile curve; otherwise the recent gain is continued in a straight line.
 function growthForecast({ latest, growth, birthDate, childSex }) {
   if (growth.rate == null) return null;
   const week = birthDate ? ageInWeeks(birthDate, latest.date) : NaN;
   const curve = whoWeightCurve(childSex, week, latest.value);
-  const pastWeek = week - growth.span / 7;
-  const referenceGain = curve && pastWeek >= 0 ? latest.value - curve(pastWeek) : 0;
-  if (referenceGain > 0) {
-    // Own pace relative to the WHO curve. Short-term pace tends to return to the curve, so
-    // the expected value lies halfway; the bounds cover both paces plus a 10% margin.
-    const pace = clamp((growth.rate * growth.span) / referenceGain, 0.5, 1.5);
-    const daysTo = (factor) => (target) => {
-      for (let day = 0; day < MAX_FORECAST_DAYS; day += 1) {
-        if (latest.value + factor * (curve(week + day / 7) - latest.value) >= target) return day;
-      }
+  const elapsed = Math.max(0, (Date.now() - latest.date) / DAY_MS);
+  if (curve) {
+    return { who: true, daysTo: (target) => {
+      for (let day = 0; day < MAX_FORECAST_DAYS; day += 1) if (curve(week + (elapsed + day) / 7) >= target) return day;
       return MAX_FORECAST_DAYS;
-    };
-    return { who: true, fast: daysTo(Math.max(pace, 1) * 1.1), expected: daysTo((pace + 1) / 2), slow: daysTo(Math.min(pace, 1) * 0.9) };
+    } };
   }
   if (growth.rate <= 0) return null;
-  const daysTo = (factor) => (target) => clamp((target - latest.value) / (growth.rate * factor), 0, MAX_FORECAST_DAYS);
-  return { who: false, fast: daysTo(1.25), expected: daysTo(1), slow: daysTo(0.75) };
+  return { who: false, daysTo: (target) => clamp((target - latest.value) / growth.rate - elapsed, 0, MAX_FORECAST_DAYS) };
+}
+
+// Days left of a size's typical wear time, counted from when the weight first reached the
+// point where the calculator recommends that size (or from today if it has not yet).
+function wearDaysLeft(label, startWeight, validWeights) {
+  const months = TYPICAL_WEAR_MONTHS[label];
+  if (!months) return null;
+  const index = validWeights.findIndex((entry) => entry.value >= startWeight);
+  let start = Date.now();
+  if (index === 0) start = validWeights[0].date.getTime();
+  else if (index > 0) {
+    const before = validWeights[index - 1];
+    const after = validWeights[index];
+    start = before.date.getTime() + ((startWeight - before.value) / (after.value - before.value)) * (after.date - before.date);
+  }
+  return months * DAYS_PER_MONTH - (Date.now() - start) / DAY_MS;
+}
+
+// Weight alone overestimates the wear time because families switch by fit and leaks. The
+// weight-based date is therefore the upper bound; the expected date follows the typical wear
+// time, but never less than half of the weight-based time so slow gainers do not drop to zero.
+function wearForecast(weightDays, wearDays) {
+  const expected = wearDays == null ? weightDays : Math.min(weightDays, Math.max(wearDays, weightDays / 2));
+  return { lower: expected * 0.75, expected, upper: weightDays };
 }
 
 // Weight at which the next size takes over. "auto" uses the same threshold as the
@@ -149,12 +170,15 @@ function calculate({ weights, heights, bmis, changes, ranges, fit, sizeLabel = n
   const next = normalizedRanges[rangeIndex + 1];
   const target = switchWeight(chosen, next, fit);
   const enoughData = forecast != null && nonEmptyDays >= 7 && target != null;
-  const lowerDays = enoughData ? forecast.fast(target) : null;
-  const expectedDays = enoughData ? forecast.expected(target) : null;
-  const upperDays = enoughData ? forecast.slow(target) : null;
+  const previous = normalizedRanges[rangeIndex - 1];
+  const startWeight = previous ? switchWeight(previous, chosen, fit) ?? Number(chosen.min) : Number(chosen.min);
+  const wear = enoughData ? wearForecast(forecast.daysTo(target), wearDaysLeft(chosen.label, startWeight, validWeights)) : null;
+  const lowerDays = wear?.lower ?? null;
+  const expectedDays = wear?.expected ?? null;
+  const upperDays = wear?.upper ?? null;
   return {
     weight: latest.value, weightDate: latest.date, candidates, chosen, recommended, next,
-    weightCount: growth.count, growthRate: growth.rate, usesWho: forecast?.who === true, daily, nonEmptyDays, switchAt: target, nextLabel: next?.label ?? null,
+    weightCount: growth.count, growthRate: growth.rate, usesWho: forecast?.who === true, wearMonths: TYPICAL_WEAR_MONTHS[chosen.label] ?? null, daily, nonEmptyDays, switchAt: target, nextLabel: next?.label ?? null,
     usageLow, usageExpected, usageHigh,
     lowerDays, expectedDays, upperDays, enoughData,
     lowerCount: enoughData ? Math.max(0, Math.floor(lowerDays * usageLow)) : null,
@@ -190,7 +214,7 @@ export default function DiaperSizeCalculator({ childId, weights, heights, bmis, 
         <small>{result.weight.toFixed(2)} kg · {t("plus.diaperCalculator.fitsAlso", { sizes: result.candidates.map((item) => item.label).join(", ") })}</small>
         {!isRecommended && <small>{t("plus.diaperCalculator.alternativeHint", { size: result.chosen.label, recommended: result.recommended.label })} <button type="button" className="diaper-back-button" onClick={() => setSizeLabel(null)}>{t("plus.diaperCalculator.backToRecommended")}</button></small>}
       </div>
-      {result.enoughData ? <><div className="diaper-stock-range"><div><span>{t("plus.diaperCalculator.minimum")}</span><strong>{result.lowerCount}</strong><small>{forecastDate(result.lowerDays)}</small></div><div className="expected"><span>{t("plus.diaperCalculator.expected")}</span><strong>{result.expectedCount}</strong><small>{forecastDate(result.expectedDays)}</small></div><div><span>{t("plus.diaperCalculator.maximum")}</span><strong>{result.upperCount}</strong><small>{forecastDate(result.upperDays)}</small></div></div><p className="form-hint">{result.nextLabel ? `${t("plus.diaperCalculator.projectionTarget", { size: result.nextLabel, weight: result.switchAt.toFixed(1) })} ` : ""}{t("plus.diaperCalculator.projection", { days: result.daily.length, weights: result.weightCount, rate: Math.round(result.growthRate * 1000), low: result.usageLow.toFixed(1), high: result.usageHigh.toFixed(1) })}{result.usesWho ? ` ${t("plus.diaperCalculator.projectionWho")}` : ""}</p></> : <div className="diaper-data-warning">{t("plus.diaperCalculator.moreData", { days: result.nonEmptyDays, weights: result.weightCount })}</div>}
+      {result.enoughData ? <><div className="diaper-stock-range"><div><span>{t("plus.diaperCalculator.minimum")}</span><strong>{result.lowerCount}</strong><small>{forecastDate(result.lowerDays)}</small></div><div className="expected"><span>{t("plus.diaperCalculator.expected")}</span><strong>{result.expectedCount}</strong><small>{forecastDate(result.expectedDays)}</small></div><div><span>{t("plus.diaperCalculator.maximum")}</span><strong>{result.upperCount}</strong><small>{forecastDate(result.upperDays)}</small></div></div><p className="form-hint">{result.nextLabel ? `${t("plus.diaperCalculator.projectionTarget", { size: result.nextLabel, weight: result.switchAt.toFixed(1) })} ` : ""}{t("plus.diaperCalculator.projection", { days: result.daily.length, weights: result.weightCount, rate: Math.round(result.growthRate * 1000), low: result.usageLow.toFixed(1), high: result.usageHigh.toFixed(1) })}{result.wearMonths ? ` ${t("plus.diaperCalculator.projectionWear", { months: result.wearMonths.toFixed(1) })}` : ""}{result.usesWho ? ` ${t("plus.diaperCalculator.projectionWho")}` : ""}</p></> : <div className="diaper-data-warning">{t("plus.diaperCalculator.moreData", { days: result.nonEmptyDays, weights: result.weightCount })}</div>}
       <p className="form-hint">{t("plus.diaperCalculator.fitNotice")}</p>
     </div>}
   </SectionCard>;
