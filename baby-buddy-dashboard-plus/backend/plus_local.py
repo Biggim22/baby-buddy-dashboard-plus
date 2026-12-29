@@ -304,6 +304,7 @@ def ensure_child_defaults(child_id: int) -> None:
             "diaper_size_profile": "pampers_de",
             "diaper_size_ranges": json.dumps([]),
             "diaper_fit_preference": "auto",
+            "diaper_size_log": json.dumps([]),
             "medication_presets": json.dumps([]),
             "appearance_schedule_enabled": "false",
             "appearance_schedule_start": "20:00",
@@ -475,6 +476,17 @@ class MedicationPreset(BaseModel):
         return value
 
 
+class DiaperSizeChange(BaseModel):
+    label: str = Field(min_length=1, max_length=20)
+    since: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+    @field_validator("since")
+    @classmethod
+    def since_is_a_date(cls, value: str) -> str:
+        date.fromisoformat(value)
+        return value
+
+
 class SettingsPatch(BaseModel):
     last_feeding_type: Literal["breast milk", "formula", "fortified breast milk", "solid food"] | None = None
     last_feeding_method: Literal["bottle", "left breast", "right breast", "both breasts", "parent fed", "self fed"] | None = None
@@ -509,6 +521,7 @@ class SettingsPatch(BaseModel):
     diaper_size_profile: Literal["pampers_de", "custom"] | None = None
     diaper_size_ranges: list[dict[str, Any]] | None = None
     diaper_fit_preference: Literal["auto", "smaller", "larger"] | None = None
+    diaper_size_log: list[DiaperSizeChange] | None = Field(default=None, max_length=50)
     medication_presets: list[MedicationPreset] | None = Field(default=None, max_length=50)
     appearance_schedule_enabled: bool | None = None
     appearance_schedule_start: str | None = Field(default=None, pattern=r"^(?:[01]\d|2[0-3]):[0-5]\d$")
@@ -521,6 +534,13 @@ class SettingsPatch(BaseModel):
     def unique_preset_ids(cls, value: list[MedicationPreset] | None) -> list[MedicationPreset] | None:
         if value is not None and len({preset.id for preset in value}) != len(value):
             raise ValueError("Medication list entries need unique IDs")
+        return value
+
+    @field_validator("diaper_size_log")
+    @classmethod
+    def one_diaper_size_per_day(cls, value: list[DiaperSizeChange] | None) -> list[DiaperSizeChange] | None:
+        if value is not None and len({entry.since for entry in value}) != len(value):
+            raise ValueError("Only one diaper size change per day is allowed")
         return value
 
     @field_validator("ha_care_allowed_types")
@@ -1355,7 +1375,7 @@ async def get_local_settings(child_id: int):
         due_date = due.isoformat()
         warning = local_now().date() >= due - timedelta(days=1)
     settings = {row["key"]: row["value"] for row in setting_rows}
-    for key in ("overview_sections", "overview_hidden", "care_header_types", "ha_care_allowed_types", "ha_task_allowed_ids", "ha_measurement_allowed_types", "notification_targets", "media_player_targets", "calendar_entities", "medication_presets"):
+    for key in ("overview_sections", "overview_hidden", "care_header_types", "ha_care_allowed_types", "ha_task_allowed_ids", "ha_measurement_allowed_types", "notification_targets", "media_player_targets", "calendar_entities", "medication_presets", "diaper_size_log"):
         try:
             settings[key] = json.loads(settings.get(key, "[]"))
         except (json.JSONDecodeError, TypeError):

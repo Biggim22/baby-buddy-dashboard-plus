@@ -592,3 +592,15 @@ async def test_overview_history_cards_are_opt_in_without_touching_existing_choic
     saved = await plus_local.get_local_settings(1)
     assert saved["overview_show_history"].lower() == "true"
     assert saved["overview_hidden"] == ["sleep"]
+
+
+async def test_diaper_size_log_is_stored_per_child_and_validated(monkeypatch, tmp_path):
+    use_temp_database(monkeypatch, tmp_path)
+    assert (await plus_local.get_local_settings(1))["diaper_size_log"] == []
+    log = [{"label": "2", "since": "2026-01-05"}, {"label": "3", "since": "2026-04-01"}]
+    await plus_local.patch_local_settings(1, plus_local.SettingsPatch(diaper_size_log=log))
+    assert (await plus_local.get_local_settings(1))["diaper_size_log"] == log
+    assert (await plus_local.get_local_settings(2))["diaper_size_log"] == []
+    for invalid in ([{"label": "3", "since": "2026-02-30"}], [log[0], {"label": "3", "since": "2026-01-05"}]):
+        with pytest.raises(ValidationError):
+            plus_local.SettingsPatch(diaper_size_log=invalid)
