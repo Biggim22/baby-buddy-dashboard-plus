@@ -2,10 +2,11 @@
 
 ## 2.6.5
 
-- Diaper forecast: estimate growth from all weights of the last eight weeks, including plateaus and losses. Previously, intervals without gain were dropped, and rapid gains from months ago still counted, so forecast dates came too early.
-- When birth date and weight reference are available, further growth follows the WHO curve at the child's own percentile position, adjusted to the recent pace, instead of continuing in a straight line. Without them, the recent pace is continued.
-- Lower, expected and upper values now describe the same event: the weight at which the calculator itself starts recommending the next size (for Pampers size 3: 9 kg). Previously the forecast ran on to the middle and upper end of the range, past the calculator's own recommendation. The card now names that size and weight.
+- Diaper forecast: the expected date now follows the typical wear time per size published by Pampers (for example about 5.8 months for size 3), counted from the weight at which the calculator starts recommending that size. Families switch by fit and leaks, so weight alone predicted dates that were too late. For sizes without a published wear time the weight-based date is used.
+- The upper bound is the weight-based date: the child reaches the weight at which the calculator itself recommends the next size (for Pampers size 3: 9 kg), following the WHO curve at its own percentile position. Previously the forecast ran on to the end of the range. Without birth date or reference, the recent gain is continued; it now covers the last eight weeks including plateaus and losses.
+- The expected date is never later than the weight-based date and never less than half of the way to it; the lower bound is 75% of the expected time.
 - The diaper usage range now uses whole-week averages. Single busy or quiet days no longer widen a forecast of many months.
+- The card names the next size, its weight and the basis of the forecast.
 - App-only update; the optional integration remains at 2.6.0. No health records are changed.
 
 ## 2.6.4
