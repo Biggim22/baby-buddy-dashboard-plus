@@ -55,3 +55,30 @@ export function resolveWhoTooltipWeek(label, band, childPoint) {
   const numericWeek = Number(week);
   return Number.isFinite(numericWeek) ? Math.round(numericWeek) : null;
 }
+
+/**
+ * Continue a child's own weight along the WHO curve it currently sits on: the position
+ * between the neighbouring percentile bands is kept, so growth slows with age as in the
+ * reference population. Outside P3/P97 the nearest band is scaled to the child's weight.
+ * Returns weight(week), or null when no reference is available for this age or sex.
+ */
+export function whoWeightCurve(sex, week, weight) {
+  const rows = WHO_GROWTH_DATA.weight[sex];
+  if (!rows || !(week >= 0) || week > rows.length - 1 || !(weight > 0)) return null;
+  const bandsAt = (at) => {
+    const bounded = Math.max(0, Math.min(rows.length - 1, at));
+    const low = Math.floor(bounded);
+    const high = Math.min(rows.length - 1, low + 1);
+    return rows[low].slice(1).map((value, i) => value + (bounded - low) * (rows[high][i + 1] - value));
+  };
+  const now = bandsAt(week);
+  const last = now.length - 1;
+  if (weight <= now[0]) return (at) => (bandsAt(at)[0] * weight) / now[0];
+  if (weight >= now[last]) return (at) => (bandsAt(at)[last] * weight) / now[last];
+  const upper = now.findIndex((value) => weight <= value);
+  const share = (weight - now[upper - 1]) / (now[upper] - now[upper - 1]);
+  return (at) => {
+    const bands = bandsAt(at);
+    return bands[upper - 1] + share * (bands[upper] - bands[upper - 1]);
+  };
+}

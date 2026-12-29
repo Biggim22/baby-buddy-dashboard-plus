@@ -11,6 +11,10 @@ Baby Buddy Dashboard Plus remains a dashboard and companion for [Baby Buddy](htt
 - **Research** — worth investigating before a product decision.
 - **Candidate** — useful idea, but not committed to a release.
 
+## 2.6.5 — Completed
+
+- Diaper forecast uses the recent weight trend including plateaus, slows growth along the WHO curve, ends at the calculator's own switch to the next size and uses weekly usage averages.
+
 ## 2.6.4 — Completed
 
 - Night sleep counts whole sessions (at least half inside the night window) instead of clipping at 06:00/20:00, which had capped night sleep at 10 hours. Per-child night window, default 19:00–07:00.

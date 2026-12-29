@@ -409,6 +409,8 @@ export default function App() {
           <div className="tab-stack">
             <AnalyticsTab
               childId={data.child?.id}
+              birthDate={data.child?.birth_date}
+              childSex={data.childSex || "male"}
               hiddenCards={cardPrefs("analytics").hidden}
               cardOrder={cardPrefs("analytics").order}
               weights={data.weights}
