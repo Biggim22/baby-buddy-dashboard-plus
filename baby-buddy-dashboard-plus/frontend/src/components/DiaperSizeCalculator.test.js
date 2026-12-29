@@ -34,4 +34,60 @@ describe("diaper stock forecast", () => {
     expect(browsed.expectedCount).toBeGreaterThan(recommended.expectedCount);
     expect(unknown.chosen.label).toBe("2");
   });
+
+  const DAY = 86400000;
+  const now = new Date();
+  const ago = (days) => new Date(now.getTime() - days * DAY).toISOString();
+  const steadyChanges = (perDay) => Array.from({ length: 28 }, (_, day) => Array.from({ length: perDay(day) }, () => ({ time: ago(day + 1) }))).flat();
+  const base = { heights: [], bmis: [], changes: steadyChanges(() => 6), ranges: PAMPERS_RANGES, fit: "larger" };
+
+  it("counts plateaus and losses when estimating the current gain", () => {
+    const weights = [[0, 7.5], [14, 7.55], [28, 7.3], [42, 7.25], [56, 7.0]].map(([days, weight]) => ({ date: ago(days), weight }));
+    const result = calculateDiaperForecast({ ...base, weights });
+    expect(result.weightCount).toBe(5);
+    // Least-squares slope of the synthetic points: 0.13 kg per 14 days.
+    expect(result.growthRate * 14).toBeCloseTo(0.13, 5);
+    expect(result.usesWho).toBe(false);
+  });
+
+  it("ignores rapid early growth outside the recent window", () => {
+    const recent = [[0, 7.6], [20, 7.4], [40, 7.2]];
+    const early = [[80, 6.4], [100, 5.6], [120, 4.8]];
+    const toWeights = (points) => points.map(([days, weight]) => ({ date: ago(days), weight }));
+    const result = calculateDiaperForecast({ ...base, weights: toWeights([...recent, ...early]) });
+    expect(result.weightCount).toBe(3);
+    expect(result.growthRate).toBeCloseTo(0.01, 5);
+  });
+
+  it("lets growth slow down along the WHO curve", () => {
+    const weights = [[0, 7.6], [20, 7.4], [40, 7.2]].map(([days, weight]) => ({ date: ago(days), weight }));
+    const linear = calculateDiaperForecast({ ...base, weights });
+    const who = calculateDiaperForecast({ ...base, weights, birthDate: ago(200), childSex: "female" });
+    expect(who.usesWho).toBe(true);
+    expect(who.expectedDays).toBeGreaterThan(linear.expectedDays);
+    expect(who.lowerDays).toBeLessThan(who.expectedDays);
+    expect(who.expectedDays).toBeLessThan(who.upperDays);
+  });
+
+  it("does not treat single busy or quiet days as a long-term usage range", () => {
+    const weights = [[0, 7.6], [20, 7.4], [40, 7.2]].map(([days, weight]) => ({ date: ago(days), weight }));
+    const result = calculateDiaperForecast({ ...base, weights, changes: steadyChanges((day) => (day % 7 < 3 ? 4 : 8)) });
+    expect(result.usageHigh - result.usageLow).toBeLessThan(0.6);
+    expect(result.usageExpected).toBeGreaterThan(6);
+    expect(result.usageExpected).toBeLessThan(6.6);
+  });
+
+  it("asks for more data when recent measurements show no growth and no reference exists", () => {
+    const weights = [[0, 7.4], [20, 7.4], [40, 7.4]].map(([days, weight]) => ({ date: ago(days), weight }));
+    expect(calculateDiaperForecast({ ...base, weights }).enoughData).toBe(false);
+  });
+
+  it("ends the forecast where the automatic recommendation moves to the next size", () => {
+    const at = (weight) => calculateDiaperForecast({ ...base, fit: "auto", weights: [[0, weight], [20, weight - 0.2], [40, weight - 0.4]].map(([days, value]) => ({ date: ago(days), weight: value })) });
+    const before = at(8.5);
+    expect(before.recommended.label).toBe("3");
+    expect(before.switchAt).toBe(9);
+    expect(at(before.switchAt).recommended.label).toBe("4");
+    expect(before.nextLabel).toBe("4");
+  });
 });

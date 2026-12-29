@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { ageInWeeks, hasWhoStandard, buildWhoBandSeries, toAgeWeekSeries, resolveWhoTooltipWeek } from "./growthStandards";
+import { whoWeightCurve, ageInWeeks, hasWhoStandard, buildWhoBandSeries, toAgeWeekSeries, resolveWhoTooltipWeek } from "./growthStandards";
 
 describe("ageInWeeks", () => {
   it("returns 0 for a measurement on the birth date", () => {
@@ -99,5 +99,26 @@ describe("resolveWhoTooltipWeek", () => {
 
   it("uses a child measurement week when no WHO row is present", () => {
     expect(resolveWhoTooltipWeek(1.7, null, { payload: { week: 2.2 } })).toBe(2);
+  });
+});
+
+describe("whoWeightCurve", () => {
+  it("keeps the percentile position and starts at the child's weight", () => {
+    const rows = buildWhoBandSeries("weight", "female", 40);
+    const curve = whoWeightCurve("female", 20, rows[20].p50);
+    expect(curve(20)).toBeCloseTo(rows[20].p50, 5);
+    expect(curve(40)).toBeCloseTo(rows[40].p50, 5);
+  });
+
+  it("scales the outer bands for weights outside P3-P97", () => {
+    const rows = buildWhoBandSeries("weight", "male", 40);
+    const curve = whoWeightCurve("male", 20, rows[20].p3 * 0.9);
+    expect(curve(40)).toBeCloseTo(rows[40].p3 * 0.9, 5);
+  });
+
+  it("returns null without a usable reference", () => {
+    expect(whoWeightCurve("", 20, 7)).toBeNull();
+    expect(whoWeightCurve("male", NaN, 7)).toBeNull();
+    expect(whoWeightCurve("male", 5000, 7)).toBeNull();
   });
 });

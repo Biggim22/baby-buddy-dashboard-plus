@@ -1,5 +1,8 @@
 # Baby Buddy Dashboard Plus
 
+> **2.6.5** — Windelprognose überarbeitet: Sie nutzt den Gewichtstrend der letzten acht Wochen samt Stillständen, folgt der abflachenden WHO-Kurve und endet dort, wo der Rechner selbst die nächste Größe empfiehlt.
+> Reworked diaper forecast: it uses the weight trend of the last eight weeks including plateaus, follows the flattening WHO curve and ends where the calculator itself recommends the next size. App-only update; integration remains at 2.6.0.
+
 > **2.6.4** — Nachtschlaf wird nicht mehr bei 10 Stunden abgeschnitten: Eine Schlafphase zählt ganz als Nacht, wenn mindestens die Hälfte im Nachtfenster liegt. Das Nachtfenster ist pro Kind einstellbar (Einstellungen → Allgemein, Standard 19:00–07:00).
 > Night sleep is no longer cut off at 10 hours: a sleep session counts as night in full when at least half of it lies in the night window. The window is adjustable per child (Settings → General, default 19:00–07:00). App-only update; integration remains at 2.6.0.
 
@@ -268,7 +271,7 @@ The original MIT licence and attribution are retained. Baby Buddy Dashboard Plus
 - **Tasks, appointments and calendar:** Daily or date-specific tasks can appear on the overview and disappear when completed. One-off appointments – for example check-ups or vaccinations – have their own section, appointment time, and a reminder on the appointment day or the day before. Selected Home Assistant calendars, including CalDAV calendars configured there, can show their upcoming events in Plus. An event can be imported once as a local appointment; a local appointment can be exported explicitly. Credentials stay in Home Assistant and there is deliberately no opaque automatic two-way sync.
 - **Medication and notes:** Recurring medication stays separate from everyday routines. Dose and next allowed dose can be recorded while medication history and notes remain compact and paginated. An optional personal medication list, created entirely by the family, offers quick selection of name and preferred unit; it contains no doses, intervals or recommendations.
 - **Notification testing:** Global settings provide collapsible selection of notify services and optional media players, plus a composable test message. The 12/24-hour time setting is independent from the selected language.
-- **Diaper size and stock calculator:** Uses overlapping Pampers weight ranges by default, with editable ranges for other brands. Weight trend and real diaper use produce conservative minimum, expected and maximum estimates, each with a projected date. When several sizes fit the current weight, each one can be browsed with its own forecast.
+- **Diaper size and stock calculator:** Uses overlapping Pampers weight ranges by default, with editable ranges for other brands. The recent weight trend, the WHO growth curve and real diaper use produce lower, expected and upper estimates for the switch to the next size, each with a projected date. When several sizes fit the current weight, each one can be browsed with its own forecast.
 - **Multiple children:** When the Baby Buddy API returns more than one child, the dashboard can switch between them. Personal names, addresses and health data are never hard-coded into the source or app title.
 
 ### Install through Home Assistant

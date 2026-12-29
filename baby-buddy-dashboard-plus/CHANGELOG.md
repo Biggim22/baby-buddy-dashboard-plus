@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.6.5
+
+- Diaper forecast: estimate growth from all weights of the last eight weeks, including plateaus and losses. Previously, intervals without gain were dropped, and rapid gains from months ago still counted, so forecast dates came too early.
+- When birth date and weight reference are available, further growth follows the WHO curve at the child's own percentile position, adjusted to the recent pace, instead of continuing in a straight line. Without them, the recent pace is continued.
+- Lower, expected and upper values now describe the same event: the weight at which the calculator itself starts recommending the next size (for Pampers size 3: 9 kg). Previously the forecast ran on to the middle and upper end of the range, past the calculator's own recommendation. The card now names that size and weight.
+- The diaper usage range now uses whole-week averages. Single busy or quiet days no longer widen a forecast of many months.
+- App-only update; the optional integration remains at 2.6.0. No health records are changed.
+
 ## 2.6.4
 
 - Night sleep is no longer capped at the length of a fixed clock window. Previously every sleep session was cut at 06:00 and 20:00, so no day could show more than 10 hours of night sleep. Now a merged sleep session counts as night sleep in full when at least half of it falls inside the night window, and it belongs to the morning on which that night ends. All other sessions are day sleep. The nap flag is still not used.
