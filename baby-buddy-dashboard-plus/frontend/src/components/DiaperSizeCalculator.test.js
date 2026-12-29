@@ -108,4 +108,31 @@ describe("diaper stock forecast", () => {
     const slowResult = calculateDiaperForecast({ ...base, fit: "auto", weights: slow });
     expect(slowResult.expectedDays).toBeCloseTo(slowResult.upperDays / 2, 5);
   });
+
+  const isoDay = (days) => new Date(now.getTime() - days * DAY).toLocaleDateString("sv-SE");
+  const growing = [[0, 7.2], [30, 7], [60, 6.8]].map(([days, weight]) => ({ date: ago(days), weight }));
+
+  it("counts the wear time from the recorded size change", () => {
+    const result = calculateDiaperForecast({ ...base, fit: "auto", weights: growing, sizeLog: [{ label: "3", since: isoDay(10) }] });
+    expect(result.worn.label).toBe("3");
+    expect(Math.abs(result.expectedDays - (5.8 * 30.44 - 10))).toBeLessThan(1.5);
+    const alternative = calculateDiaperForecast({ ...base, fit: "auto", weights: growing, sizeLabel: "3", sizeLog: [{ label: "2", since: isoDay(60) }] });
+    expect(Math.abs(alternative.expectedDays - 5.8 * 30.44)).toBeLessThan(1.5);
+  });
+
+  it("shows the worn size even when weight suggests another one", () => {
+    const result = calculateDiaperForecast({ ...base, fit: "auto", weights: growing, sizeLog: [{ label: "4", since: isoDay(3) }] });
+    expect(result.chosen.label).toBe("4");
+    expect(result.recommended.label).toBe("3");
+    expect(result.options.map((range) => range.label)).toEqual(["2", "3", "4"]);
+  });
+
+  it("adjusts to earlier wear times, ignores repeats and future entries", () => {
+    const start = 40 + 2.8 * 30.44 * 1.2;
+    const sizeLog = [{ label: "3", since: isoDay(40) }, { label: "2", since: isoDay(start) }, { label: "3", since: isoDay(10) }, { label: "4", since: isoDay(-5) }];
+    const result = calculateDiaperForecast({ ...base, fit: "auto", weights: growing, sizeLog });
+    expect(result.worn.label).toBe("3");
+    expect(result.wearFactor).toBeCloseTo(1.1, 1);
+    expect(Math.abs(result.expectedDays - (5.8 * 30.44 * result.wearFactor - 40))).toBeLessThan(1.5);
+  });
 });

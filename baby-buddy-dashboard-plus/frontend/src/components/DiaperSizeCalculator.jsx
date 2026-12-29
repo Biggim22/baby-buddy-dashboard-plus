@@ -76,11 +76,42 @@ function growthForecast({ latest, growth, birthDate, childSex }) {
   return { who: false, daysTo: (target) => clamp((target - latest.value) / growth.rate - elapsed, 0, MAX_FORECAST_DAYS) };
 }
 
+const sameLabel = (a, b) => String(a) === String(b);
+
+// Recorded size changes in chronological order; entries dated in the future are ignored.
+function sortSizeLog(sizeLog) {
+  return (Array.isArray(sizeLog) ? sizeLog : [])
+    .filter((entry) => entry?.label && !Number.isNaN(Date.parse(entry.since)) && entry.since <= dayKey(new Date()))
+    .sort((a, b) => a.since.localeCompare(b.since));
+}
+
+// Start of the current size; repeated entries of the same size do not restart it.
+function sizeStart(log) {
+  let index = log.length - 1;
+  while (index > 0 && sameLabel(log[index - 1].label, log[index].label)) index -= 1;
+  return Date.parse(log[index].since);
+}
+
+// How long this child wore earlier sizes compared with the typical time. One or two sizes
+// say little about the next one, so the result is moved halfway back towards 1.
+function personalWearFactor(entries) {
+  const log = entries.filter((entry, index) => index === 0 || !sameLabel(entries[index - 1].label, entry.label));
+  const ratios = log.slice(0, -1).flatMap((entry, index) => {
+    const months = TYPICAL_WEAR_MONTHS[entry.label];
+    const days = (Date.parse(log[index + 1].since) - Date.parse(entry.since)) / DAY_MS;
+    return months ? [clamp(days / (months * DAYS_PER_MONTH), 0.5, 1.5)] : [];
+  });
+  if (!ratios.length) return 1;
+  return (1 + ratios.reduce((sum, ratio) => sum + ratio, 0) / ratios.length) / 2;
+}
+
 // Days left of a size's typical wear time, counted from when the weight first reached the
-// point where the calculator recommends that size (or from today if it has not yet).
-function wearDaysLeft(label, startWeight, validWeights) {
-  const months = TYPICAL_WEAR_MONTHS[label];
+// point where the calculator recommends that size (or from today if it has not yet). A
+// recorded start date replaces that estimate.
+function wearDaysLeft(label, startWeight, validWeights, { since = null, factor = 1 } = {}) {
+  const months = TYPICAL_WEAR_MONTHS[label] * factor;
   if (!months) return null;
+  if (since != null) return months * DAYS_PER_MONTH - (Date.now() - since) / DAY_MS;
   const index = validWeights.findIndex((entry) => entry.value >= startWeight);
   let start = Date.now();
   if (index === 0) start = validWeights[0].date.getTime();
@@ -126,13 +157,16 @@ function diaperUsage(daily) {
   return { low: Math.min(expected, ...weeks), expected, high: Math.max(expected, ...weeks) };
 }
 
-function calculate({ weights, heights, bmis, changes, ranges, fit, sizeLabel = null, birthDate = null, childSex = null }) {
+function calculate({ weights, heights, bmis, changes, ranges, fit, sizeLabel = null, birthDate = null, childSex = null, sizeLog = [] }) {
   const validWeights = (weights || []).map((entry) => ({ value: Number(entry.weight), date: new Date(entry.date) })).filter((entry) => Number.isFinite(entry.value) && !Number.isNaN(entry.date.getTime())).sort((a, b) => a.date - b.date);
   if (!validWeights.length) return { reason: "weight" };
   const latest = validWeights.at(-1);
   const normalizedRanges = [...ranges].filter((range) => range?.label && range.min != null).sort((a, b) => Number(a.min) - Number(b.min) || Number(a.max ?? Infinity) - Number(b.max ?? Infinity));
   const candidates = normalizedRanges.filter((range) => latest.value >= Number(range.min || 0) && (range.max == null || latest.value <= Number(range.max)));
   if (!candidates.length) return { reason: "range", weight: latest.value };
+  const log = sortSizeLog(sizeLog);
+  const wornEntry = log.at(-1);
+  const worn = wornEntry ? normalizedRanges.find((range) => sameLabel(range.label, wornEntry.label)) ?? null : null;
 
   const midpoint = (range) => range.max == null ? Number(range.min) + 3 : (Number(range.min) + Number(range.max)) / 2;
   let chosenIndex = candidates.reduce((best, range, index) => Math.abs(latest.value - midpoint(range)) < Math.abs(latest.value - midpoint(candidates[best])) ? index : best, 0);
@@ -149,7 +183,8 @@ function calculate({ weights, heights, bmis, changes, ranges, fit, sizeLabel = n
     if (bodyTrend > 1.05 || progress >= SWITCH_PROGRESS) chosenIndex = Math.min(candidates.length - 1, chosenIndex + 1);
   }
   const recommended = candidates[chosenIndex];
-  const chosen = candidates.find((range) => sizeLabel != null && range.label === sizeLabel) || recommended;
+  const options = normalizedRanges.filter((range) => range === worn || candidates.includes(range));
+  const chosen = options.find((range) => sizeLabel != null && range.label === sizeLabel) || worn || recommended;
 
   const growth = recentGrowth(validWeights);
   const forecast = growthForecast({ latest, growth, birthDate, childSex });
@@ -172,13 +207,16 @@ function calculate({ weights, heights, bmis, changes, ranges, fit, sizeLabel = n
   const enoughData = forecast != null && nonEmptyDays >= 7 && target != null;
   const previous = normalizedRanges[rangeIndex - 1];
   const startWeight = previous ? switchWeight(previous, chosen, fit) ?? Number(chosen.min) : Number(chosen.min);
-  const wear = enoughData ? wearForecast(forecast.daysTo(target), wearDaysLeft(chosen.label, startWeight, validWeights)) : null;
+  // With a recorded size, any other size would only be started today.
+  const since = !worn ? null : chosen === worn ? sizeStart(log) : Date.now();
+  const wearFactor = personalWearFactor(log);
+  const wear = enoughData ? wearForecast(forecast.daysTo(target), wearDaysLeft(chosen.label, startWeight, validWeights, { since, factor: wearFactor })) : null;
   const lowerDays = wear?.lower ?? null;
   const expectedDays = wear?.expected ?? null;
   const upperDays = wear?.upper ?? null;
   return {
-    weight: latest.value, weightDate: latest.date, candidates, chosen, recommended, next,
-    weightCount: growth.count, growthRate: growth.rate, usesWho: forecast?.who === true, wearMonths: TYPICAL_WEAR_MONTHS[chosen.label] ?? null, daily, nonEmptyDays, switchAt: target, nextLabel: next?.label ?? null,
+    weight: latest.value, weightDate: latest.date, candidates, options, chosen, recommended, worn, wornSince: worn ? sizeStart(log) : null, wearFactor, next,
+    weightCount: growth.count, growthRate: growth.rate, usesWho: forecast?.who === true, wearMonths: TYPICAL_WEAR_MONTHS[chosen.label] * wearFactor || null, daily, nonEmptyDays, switchAt: target, nextLabel: next?.label ?? null,
     usageLow, usageExpected, usageHigh,
     lowerDays, expectedDays, upperDays, enoughData,
     lowerCount: enoughData ? Math.max(0, Math.floor(lowerDays * usageLow)) : null,
@@ -187,34 +225,77 @@ function calculate({ weights, heights, bmis, changes, ranges, fit, sizeLabel = n
   };
 }
 
+const showDate = (value) => new Date(value).toLocaleDateString(getLocale(), { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
+
+function DiaperSizeLog({ childId, ranges, result, log, onSaved }) {
+  const t = useTranslation();
+  const today = dayKey(new Date());
+  const [open, setOpen] = useState(false);
+  const [label, setLabel] = useState(result.recommended.label);
+  const [since, setSince] = useState(today);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  const save = async (next) => {
+    setBusy(true); setError(false);
+    try { onSaved(await api.updateLocalSettings(childId, { diaper_size_log: next })); }
+    catch { setError(true); }
+    finally { setBusy(false); }
+  };
+  const add = (event) => {
+    event.preventDefault();
+    if (!since || since > today) return;
+    save([...log.filter((entry) => entry.since !== since), { label: String(label), since }].sort((a, b) => a.since.localeCompare(b.since)));
+  };
+  return <div className="diaper-size-log">
+    <div className="diaper-size-log-head">
+      <span>{result.worn ? t("plus.diaperCalculator.wornSince", { size: result.worn.label, date: showDate(result.wornSince) }) : t("plus.diaperCalculator.wornUnknown")}</span>
+      <button type="button" className="diaper-back-button" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? t("plus.diaperCalculator.closeLog") : t("plus.diaperCalculator.recordSwitch")}</button>
+    </div>
+    {open && <>
+      <form className="diaper-size-log-form" onSubmit={add}>
+        <label>{t("plus.diaperCalculator.size")}<select value={label} onChange={(event) => setLabel(event.target.value)}>{ranges.map((range) => <option key={range.label} value={range.label}>{range.label}</option>)}</select></label>
+        <label>{t("plus.diaperCalculator.wornFrom")}<input type="date" required max={today} value={since} onChange={(event) => setSince(event.target.value)} /></label>
+        <button type="submit" disabled={busy}>{t("plus.diaperCalculator.saveSwitch")}</button>
+      </form>
+      {error && <p className="form-hint" role="alert">{t("plus.diaperCalculator.saveSwitchError")}</p>}
+      {log.length > 0 && <ul>{[...log].reverse().map((entry) => <li key={entry.since}><span>{t("plus.diaperCalculator.wornSince", { size: entry.label, date: showDate(entry.since) })}</span><button type="button" disabled={busy} aria-label={t("plus.diaperCalculator.removeSwitch", { size: entry.label, date: showDate(entry.since) })} onClick={() => save(log.filter((item) => item.since !== entry.since))}>×</button></li>)}</ul>}
+      <p className="form-hint">{t("plus.diaperCalculator.logHint")}</p>
+    </>}
+  </div>;
+}
+
 export default function DiaperSizeCalculator({ childId, weights, heights, bmis, changes, birthDate, childSex, style }) {
   const t = useTranslation();
   const [settings, setSettings] = useState(null);
   const [sizeLabel, setSizeLabel] = useState(null);
   useEffect(() => { setSizeLabel(null); if (childId) api.getLocalSettings(childId).then(setSettings).catch(() => setSettings(null)); }, [childId]);
   const ranges = settings?.diaper_size_profile === "custom" && Array.isArray(settings.diaper_size_ranges) && settings.diaper_size_ranges.length ? settings.diaper_size_ranges : PAMPERS_RANGES;
-  const result = useMemo(() => calculate({ weights, heights, bmis, changes, ranges, fit: settings?.diaper_fit_preference || "auto", sizeLabel, birthDate, childSex }), [weights, heights, bmis, changes, ranges, settings?.diaper_fit_preference, sizeLabel, birthDate, childSex]);
+  const result = useMemo(() => calculate({ weights, heights, bmis, changes, ranges, fit: settings?.diaper_fit_preference || "auto", sizeLabel, birthDate, childSex, sizeLog: settings?.diaper_size_log }), [weights, heights, bmis, changes, ranges, settings?.diaper_fit_preference, sizeLabel, birthDate, childSex, settings?.diaper_size_log]);
   if (!settings || !(settings.analytics_diaper_calculator_enabled === true || String(settings.analytics_diaper_calculator_enabled).toLowerCase() === "true")) return null;
-  const sizeIndex = result.candidates ? result.candidates.indexOf(result.chosen) : -1;
+  const sizeIndex = result.options ? result.options.indexOf(result.chosen) : -1;
   const isRecommended = result.chosen === result.recommended;
+  const isWorn = result.chosen != null && result.chosen === result.worn;
+  const home = result.worn || result.recommended;
   const browse = (direction) => {
-    const target = result.candidates[sizeIndex + direction];
-    if (target) setSizeLabel(target === result.recommended ? null : target.label);
+    const target = result.options[sizeIndex + direction];
+    if (target) setSizeLabel(target === home ? null : target.label);
   };
   return <SectionCard title={t("plus.diaperCalculator.title")} icon={<Icons.Droplet />} color={colors.diaper} style={style}>
     {result.reason && <div className="empty-compact">{t(`plus.diaperCalculator.missing.${result.reason}`)}</div>}
     {!result.reason && <div className="diaper-calculator">
-      <div className={`diaper-recommendation${isRecommended ? "" : " alternative"}`}>
-        <span>{isRecommended ? t("plus.diaperCalculator.recommended") : t("plus.diaperCalculator.alternative")}</span>
+      <div className={`diaper-recommendation${result.chosen === home ? "" : " alternative"}`}>
+        <span>{isWorn ? t("plus.diaperCalculator.wornNow") : isRecommended ? t("plus.diaperCalculator.recommended") : t("plus.diaperCalculator.alternative")}</span>
         <div className="diaper-size-switcher">
-          {result.candidates.length > 1 && <button type="button" disabled={sizeIndex <= 0} onClick={() => browse(-1)} aria-label={t("plus.diaperCalculator.previousSize")} title={t("plus.diaperCalculator.previousSize")}>‹</button>}
+          {result.options.length > 1 && <button type="button" disabled={sizeIndex <= 0} onClick={() => browse(-1)} aria-label={t("plus.diaperCalculator.previousSize")} title={t("plus.diaperCalculator.previousSize")}>‹</button>}
           <strong aria-live="polite">{t("plus.diaperCalculator.sizeValue", { size: result.chosen.label })}</strong>
-          {result.candidates.length > 1 && <button type="button" disabled={sizeIndex >= result.candidates.length - 1} onClick={() => browse(1)} aria-label={t("plus.diaperCalculator.nextSize")} title={t("plus.diaperCalculator.nextSize")}>›</button>}
+          {result.options.length > 1 && <button type="button" disabled={sizeIndex >= result.options.length - 1} onClick={() => browse(1)} aria-label={t("plus.diaperCalculator.nextSize")} title={t("plus.diaperCalculator.nextSize")}>›</button>}
         </div>
         <small>{result.weight.toFixed(2)} kg · {t("plus.diaperCalculator.fitsAlso", { sizes: result.candidates.map((item) => item.label).join(", ") })}</small>
-        {!isRecommended && <small>{t("plus.diaperCalculator.alternativeHint", { size: result.chosen.label, recommended: result.recommended.label })} <button type="button" className="diaper-back-button" onClick={() => setSizeLabel(null)}>{t("plus.diaperCalculator.backToRecommended")}</button></small>}
+        {isWorn && !isRecommended && <small>{t("plus.diaperCalculator.wornDiffers", { recommended: result.recommended.label })}</small>}
+        {result.chosen !== home && <small>{t(result.worn ? "plus.diaperCalculator.alternativeWornHint" : "plus.diaperCalculator.alternativeHint", { size: result.chosen.label, recommended: result.recommended.label, worn: result.worn?.label })} <button type="button" className="diaper-back-button" onClick={() => setSizeLabel(null)}>{t(result.worn ? "plus.diaperCalculator.backToWorn" : "plus.diaperCalculator.backToRecommended")}</button></small>}
       </div>
-      {result.enoughData ? <><div className="diaper-stock-range"><div><span>{t("plus.diaperCalculator.minimum")}</span><strong>{result.lowerCount}</strong><small>{forecastDate(result.lowerDays)}</small></div><div className="expected"><span>{t("plus.diaperCalculator.expected")}</span><strong>{result.expectedCount}</strong><small>{forecastDate(result.expectedDays)}</small></div><div><span>{t("plus.diaperCalculator.maximum")}</span><strong>{result.upperCount}</strong><small>{forecastDate(result.upperDays)}</small></div></div><p className="form-hint">{result.nextLabel ? `${t("plus.diaperCalculator.projectionTarget", { size: result.nextLabel, weight: result.switchAt.toFixed(1) })} ` : ""}{t("plus.diaperCalculator.projection", { days: result.daily.length, weights: result.weightCount, rate: Math.round(result.growthRate * 1000), low: result.usageLow.toFixed(1), high: result.usageHigh.toFixed(1) })}{result.wearMonths ? ` ${t("plus.diaperCalculator.projectionWear", { months: result.wearMonths.toFixed(1) })}` : ""}{result.usesWho ? ` ${t("plus.diaperCalculator.projectionWho")}` : ""}</p></> : <div className="diaper-data-warning">{t("plus.diaperCalculator.moreData", { days: result.nonEmptyDays, weights: result.weightCount })}</div>}
+      <DiaperSizeLog key={childId} childId={childId} ranges={ranges} result={result} log={Array.isArray(settings.diaper_size_log) ? settings.diaper_size_log : []} onSaved={(saved) => { setSettings(saved); setSizeLabel(null); }} />
+      {result.enoughData ? <><div className="diaper-stock-range"><div><span>{t("plus.diaperCalculator.minimum")}</span><strong>{result.lowerCount}</strong><small>{forecastDate(result.lowerDays)}</small></div><div className="expected"><span>{t("plus.diaperCalculator.expected")}</span><strong>{result.expectedCount}</strong><small>{forecastDate(result.expectedDays)}</small></div><div><span>{t("plus.diaperCalculator.maximum")}</span><strong>{result.upperCount}</strong><small>{forecastDate(result.upperDays)}</small></div></div><p className="form-hint">{result.nextLabel ? `${t("plus.diaperCalculator.projectionTarget", { size: result.nextLabel, weight: result.switchAt.toFixed(1) })} ` : ""}{t("plus.diaperCalculator.projection", { days: result.daily.length, weights: result.weightCount, rate: Math.round(result.growthRate * 1000), low: result.usageLow.toFixed(1), high: result.usageHigh.toFixed(1) })}{result.wearMonths ? ` ${t(result.wearFactor === 1 ? "plus.diaperCalculator.projectionWear" : "plus.diaperCalculator.projectionWearPersonal", { months: result.wearMonths.toFixed(1) })}` : ""}{result.usesWho ? ` ${t("plus.diaperCalculator.projectionWho")}` : ""}</p></> : <div className="diaper-data-warning">{t("plus.diaperCalculator.moreData", { days: result.nonEmptyDays, weights: result.weightCount })}</div>}
       <p className="form-hint">{t("plus.diaperCalculator.fitNotice")}</p>
     </div>}
   </SectionCard>;

@@ -13,7 +13,7 @@ Baby Buddy Dashboard Plus remains a dashboard and companion for [Baby Buddy](htt
 
 ## 2.6.5 — Completed
 
-- Diaper forecast expects the typical wear time per size, uses the weight along the WHO curve as upper bound, ends at the calculator's own switch to the next size and uses weekly usage averages.
+- Diaper forecast expects the typical wear time per size, uses the weight along the WHO curve as upper bound, ends at the calculator's own switch to the next size and uses weekly usage averages. Families can record size changes with their date.
 
 ## 2.6.4 — Completed
 

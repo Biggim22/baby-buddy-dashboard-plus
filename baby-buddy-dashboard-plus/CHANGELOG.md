@@ -3,6 +3,7 @@
 ## 2.6.5
 
 - Diaper forecast: the expected date now follows the typical wear time per size published by Pampers (for example about 5.8 months for size 3), counted from the weight at which the calculator starts recommending that size. Families switch by fit and leaks, so weight alone predicted dates that were too late. For sizes without a published wear time the weight-based date is used.
+- Record diaper size changes with their date directly on the card. The recorded size becomes the starting point and its real start date replaces the weight-based estimate. Earlier changes show whether the child wears sizes longer or shorter than usual and adjust the expected wear time. Entries can be removed, are stored per child in the app's local settings, and nothing is filled in automatically.
 - The upper bound is the weight-based date: the child reaches the weight at which the calculator itself recommends the next size (for Pampers size 3: 9 kg), following the WHO curve at its own percentile position. Previously the forecast ran on to the end of the range. Without birth date or reference, the recent gain is continued; it now covers the last eight weeks including plateaus and losses.
 - The expected date is never later than the weight-based date and never less than half of the way to it; the lower bound is 75% of the expected time.
 - The diaper usage range now uses whole-week averages. Single busy or quiet days no longer widen a forecast of many months.
