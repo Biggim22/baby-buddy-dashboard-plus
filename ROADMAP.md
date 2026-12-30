@@ -2,6 +2,14 @@
 
 This is a living planning document for features that are not yet implemented. Priorities may change based on feedback, implementation effort and the availability of safe, well-defined data from Baby Buddy.
 
+## Sidebar-name clarification (2.6.6)
+
+Home Assistant already supports persistent app-panel title overrides via its native
+`frontend/update_panel` WebSocket command (verified with Core 2026.12.3). The README
+now documents the administrator workflow and reset. General settings point to it;
+there is no automatic child-name switch or second title controller in Plus.
+
+
 Baby Buddy Dashboard Plus remains a dashboard and companion for [Baby Buddy](https://github.com/babybuddy/babybuddy). Feedings, sleep, diapers, medication and growth measurements continue to come from Baby Buddy; care, tasks and appointments are Plus-specific local extensions.
 
 ## Status legend
@@ -84,9 +92,8 @@ The maintainer tested 2.6.0-rc.1 and approved stable publication. Version 2.6.0 
   medication drafts and expanded sections. One sticky save row saves all groups.
 - Content and HA sections, plus scheduled appearance, use collapsible panels.
 - General contains language and time format. Language applies immediately, as
-  before, with an explicit hint. The sidebar title is currently fixed in the
-  add-on manifest; General explains this limitation instead of offering a fake
-  editable setting. A UI-backed title setting remains separate work.
+  before, with an explicit hint. General points to the native Home Assistant
+  panel-title workflow documented in the README; Plus has no in-app title field.
 - System contains connection details, logs and version information.
 - No report redesign in this implementation block.
 
@@ -115,8 +122,8 @@ maintainer approval; complete pagination remains mandatory.
 - Add hints locating pumping enablement and the existing calendar bridge.
 ## After 2.6 — deferred by maintainer
 
-- Sidebar title selection (child name or default app title): implement a real
-  persisted connection to the HA panel configuration; not part of 2.6.
+- Automatic child-name sidebar switching remains deferred. Free-form manual
+  names already work through native HA panel configuration; see the README.
 - Timer-start type/method selection: reviewed, deferred beyond 2.6. It needs a
   server-persisted per-timer draft keyed to the Baby Buddy timer ID, plus explicit
   reconciliation of offline temporary IDs, completion/discard cleanup and

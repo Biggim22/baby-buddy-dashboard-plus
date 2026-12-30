@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.6.6
+
+- Correct the misleading sidebar-title instructions: current Home Assistant versions can persist a free-form name for the existing app panel through the native panel configuration API. Document renaming, verification and reset, with administrator and version requirements.
+- Update the General settings explanation in German, English and Italian. Dashboard Plus does not automatically follow the selected child's name; no extra companion integration or duplicated dashboard is needed for the native rename.
+- App-only text/documentation update; the optional integration remains at 2.6.0. No health records, API permissions or existing user configuration are changed by this update.
+
 ## 2.6.5
 
 - Diaper forecast: the expected date now follows the typical wear time per size published by Pampers (for example about 5.8 months for size 3), counted from the weight at which the calculator starts recommending that size. Families switch by fit and leaks, so weight alone predicted dates that were too late. For sizes without a published wear time the weight-based date is used.

@@ -14,7 +14,7 @@ export default {
   pumpingDiscovery: "Abpumpen: Unter „Karten je Tab“ die Abpumpen-Karte der Auswertung einblenden. Danach sind Erfassung und Timer verfügbar.",
   calendarDiscovery: "Kalender: Im Abschnitt „Kalender“ einen in Home Assistant eingerichteten Kalender auswählen. Import und Export findest du anschließend bei Aufgaben und Terminen.",
   settingsGroups: {"general":"Allgemein","appearance":"Darstellung","content":"Inhalte","ha":"Home Assistant","system":"System"},
-  settingsPanelTitleHint: "Der Seitenleistentitel wird aktuell durch die Home-Assistant-App-Konfiguration festgelegt (Baby Buddy Dashboard Plus). Eine Änderung ist hier noch nicht verfügbar.",
+  settingsPanelTitleHint: "Einen eigenen Namen für den bestehenden Seitenleisteneintrag kannst du in aktuellen Home-Assistant-Versionen über Home Assistant festlegen. Die Anleitung „Custom sidebar name“ in der README beschreibt die Umbenennung und das Zurücksetzen. Eine automatische Umschaltung auf den ausgewählten Kindernamen gibt es hier nicht.",
   settingsLanguageImmediate: "Die Sprache wird sofort übernommen. Die übrigen Änderungen mit „Einstellungen speichern“ sichern.",
   carePageCount: "{shown} von {total}",
   careShowMore: "10 weitere anzeigen",

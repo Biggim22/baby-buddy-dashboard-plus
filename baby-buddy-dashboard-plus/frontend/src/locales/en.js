@@ -14,7 +14,7 @@ export default {
   pumpingDiscovery: "Pumping: Enable the Analytics pumping card under Cards per tab. Logging and the pumping timer then become available.",
   calendarDiscovery: "Calendar: Select a calendar already configured in Home Assistant in the Calendar section. Import and export are then available under Tasks and appointments.",
   settingsGroups: {"general":"General","appearance":"Appearance","content":"Content","ha":"Home Assistant","system":"System"},
-  settingsPanelTitleHint: "The sidebar title is currently defined by the Home Assistant app configuration (Baby Buddy Dashboard Plus). It cannot yet be changed here.",
+  settingsPanelTitleHint: "Current Home Assistant versions can assign a custom name to the existing sidebar entry. See “Custom sidebar name” in the README for renaming and resetting it. This dashboard does not automatically switch the label to the selected child’s name.",
   settingsLanguageImmediate: "Language changes apply immediately. Save other changes using Save settings.",
   carePageCount: "{shown} of {total}",
   careShowMore: "Show 10 more",

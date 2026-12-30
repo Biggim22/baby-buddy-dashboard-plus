@@ -92,7 +92,7 @@ Der Verlauf fasst Schlaf-, Fütterungs-, Windel- und weitere Ereignisse eines Ta
 
 Baby Buddy Dashboard Plus ist ein erweitertes Home-Assistant-Dashboard für [Baby Buddy](https://github.com/babybuddy/babybuddy), die eigentliche Anwendung für Erfassung und Datenhaltung von Mahlzeiten, Schlaf, Windeln, Medikamenten und Wachstum. Plus verbindet sich über den Baby-Buddy-API-Schlüssel mit einer bestehenden Instanz und ergänzt das ursprüngliche [Baby Buddy Dashboard](https://github.com/mbentancour/baby-buddy-dashboard) um ausführlichere Auswertungen, Pflege- und Alltagsorganisation, bearbeitbare Verläufe sowie weitreichende Personalisierung. Pflege, Aufgaben und Termine sind zusätzliche, lokal im geschützten Home-Assistant-App-Datenverzeichnis gespeicherte Plus-Funktionen.
 
-Die Plus-Version wird als eigenständige App mit dem Slug `baby-buddy-dashboard-plus` installiert. Sie ersetzt weder Baby Buddy noch zwingend das originale Dashboard: Beide können parallel installiert sein. Die Bezeichnung in der Home-Assistant-Seitenleiste lässt sich im Dashboard zwischen **„Baby Buddy Dashboard Plus“** und dem Namen des in Baby Buddy ausgewählten Kindes umschalten.
+Die Plus-Version wird als eigenständige App mit dem Slug `baby-buddy-dashboard-plus` installiert. Sie ersetzt weder Baby Buddy noch zwingend das originale Dashboard: Beide können parallel installiert sein. For a custom Home Assistant sidebar label, see [Custom sidebar name](#custom-sidebar-name).
 
 ### Auf einen Blick
 
@@ -217,7 +217,7 @@ npm run build
 
 Baby Buddy Dashboard Plus is an extended Home Assistant dashboard for [Baby Buddy](https://github.com/babybuddy/babybuddy), the application responsible for entering and storing feedings, sleep, diapers, medication and growth data. It connects to an existing Baby Buddy instance through its API key and builds on the approachable [Baby Buddy Dashboard](https://github.com/mbentancour/baby-buddy-dashboard) interface with richer analytics, care and daily-life tracking, editable history, and extensive personalisation. Care, tasks and appointments are additional Plus features stored locally in Home Assistant's protected app-data directory.
 
-Plus installs as a separate app with the `baby-buddy-dashboard-plus` slug. It does not replace Baby Buddy and does not require replacing the upstream dashboard; both can be installed in parallel. The Home Assistant sidebar label can be switched inside the dashboard between **“Baby Buddy Dashboard Plus”** and the selected child’s name.
+Plus installs as a separate app with the `baby-buddy-dashboard-plus` slug. It does not replace Baby Buddy and does not require replacing the upstream dashboard; both can be installed in parallel. For a custom Home Assistant sidebar label, see [Custom sidebar name](#custom-sidebar-name).
 
 ### At a glance
 
@@ -340,3 +340,63 @@ npm run build
 ## License and attribution
 
 Baby Buddy Dashboard Plus is distributed under the [MIT License](LICENSE). It retains the attribution and licence of its upstream base, [Baby Buddy Dashboard](https://github.com/mbentancour/baby-buddy-dashboard), version 1.7.7. Baby Buddy itself is a separate project with its own licence and community.
+
+
+## Custom sidebar name
+
+Home Assistant can persist a custom label for the existing app panel using its
+native `frontend/update_panel` WebSocket command. This has been verified with
+Home Assistant Core 2026.12.3. The label is shared by all users and survives app
+panel re-registration; it is not tied to the child selected in Dashboard Plus.
+No additional dashboard, custom integration, pairing or app update is required.
+The app's own name in the app store remains Baby Buddy Dashboard Plus.
+
+There is currently no Dashboard Plus setting that automatically switches the
+sidebar label to the selected child's name. Earlier README wording incorrectly
+claimed that this was available. Home Assistant's built-in dashboard editor does
+not list app panels, so the example below uses the supported WebSocket command.
+
+For administrators comfortable with the browser developer console:
+
+1. Enable **Show in sidebar** on the installed Dashboard Plus app.
+2. Open the main Home Assistant page as an administrator, then open the browser
+   developer console in that page's top-level context (not the app iframe).
+3. Read the registered panels and find the one whose `config.addon` identifies
+   Dashboard Plus. Use the returned `url_path`; a different repository source can
+   give the app a different prefix.
+
+   ```javascript
+   const ha = document.querySelector('home-assistant').hass;
+   const panels = await ha.callWS({type: 'get_panels'});
+   console.table(Object.values(panels).filter(panel =>
+     panel.component_name === 'app' &&
+     panel.config?.addon?.endsWith('_baby-buddy-dashboard-plus')
+   ));
+   ```
+
+4. Replace the placeholder path below with that panel's exact `url_path`, and
+   choose a label. Only the title is changed; visibility, icon and access stay as
+   configured in Home Assistant.
+
+   ```javascript
+   await ha.callWS({
+     type: 'frontend/update_panel',
+     url_path: 'REPLACE_WITH_THE_RETURNED_URL_PATH',
+     title: 'Baby diary'
+   });
+   ```
+
+5. Read the panel again with `get_panels` to verify its `title`. Reload the page
+   if an already open client still shows the previous label.
+
+To restore the app's original title, send the same update with `title: null`.
+This removes only the title override. Do not edit Home Assistant's `.storage`
+files or the app manifest to rename the sidebar entry.
+
+The commands use the administrator's existing Home Assistant session. No access
+token or Baby Buddy API key needs to be copied into the console or shared.
+Older Home Assistant versions may respond with `unknown_command`; in that case
+the example makes no change. Do not infer the minimum supported version from
+the verified version above.
+
+Reference: [Home Assistant Core 2026.12.3 panel configuration API](https://github.com/home-assistant/core/blob/2026.12.3/homeassistant/components/frontend/__init__.py).

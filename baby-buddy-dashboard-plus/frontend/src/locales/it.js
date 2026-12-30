@@ -14,7 +14,7 @@ export default {
   pumpingDiscovery: "Tiralatte: Attivare la scheda nelle statistiche tramite Schede per pagina. Saranno disponibili registrazione e timer.",
   calendarDiscovery: "Calendario: Selezionare nella sezione Calendario un calendario già configurato in Home Assistant. Importazione ed esportazione sono disponibili in Attività e appuntamenti.",
   settingsGroups: {"general":"Generale","appearance":"Aspetto","content":"Contenuti","ha":"Home Assistant","system":"Sistema"},
-  settingsPanelTitleHint: "Il titolo nella barra laterale è definito dalla configurazione dell'app Home Assistant (Baby Buddy Dashboard Plus). Non è ancora modificabile qui.",
+  settingsPanelTitleHint: "Le versioni attuali di Home Assistant consentono di assegnare un nome personalizzato alla voce esistente nella barra laterale. Vedi “Custom sidebar name” nel README per modificarlo e ripristinarlo. Questa dashboard non cambia automaticamente il nome in quello del bambino selezionato.",
   settingsLanguageImmediate: "La lingua viene applicata subito. Salvare le altre modifiche con Salva impostazioni.",
   carePageCount: "{shown} di {total}",
   careShowMore: "Mostra altri 10",
