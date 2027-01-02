@@ -1,3 +1,4 @@
+import { Help } from "./DisplayOptions";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
 import { Icons } from "./Icons";
@@ -193,7 +194,7 @@ export default function TasksTab({ childId, hiddenCards = [], cardOrder = [] }) 
       <TaskRows tasks={appointments} onReload={load} editable onEdit={setEditing} showCheckbox={false} />
     </SectionCard>}
     {!hiddenCards.includes("calendar") && <SectionCard style={{ order: orderOf("calendar") }} title={t("plus.tasks.calendar")} icon={<Icons.Clipboard />} color="#8B5CF6">
-      <p className="form-hint">{t("plus.tasks.calendarHint")}</p>
+      <Help>{t("plus.tasks.calendarHint")}</Help>
       {!calendarEntities.length && <div className="empty-state">{t("plus.tasks.noCalendarsSelected")}</div>}
       {calendarError && <div className="preview-error">{calendarError}</div>}
       {!!calendarEntities.length && !calendarError && !calendarEvents.length && <div className="empty-state">{t("plus.tasks.noCalendarEvents")}</div>}

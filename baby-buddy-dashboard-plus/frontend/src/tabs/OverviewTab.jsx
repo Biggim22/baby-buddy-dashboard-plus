@@ -1,18 +1,23 @@
+import { useDisplay } from "../components/DisplayOptions";
+import { CareForm } from "./CareTab";
+import { nightWindowFromSettings, sleepWindows } from "../utils/sleep";
+import { getLocale } from "../locales";
+import { formatElapsedHM } from "../utils/formatters";
 import { useEffect, useMemo, useState } from "react";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, Cell, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import SectionCard from "../components/SectionCard";
 import TimelineItem from "../components/TimelineItem";
 import DiaperBadge from "../components/DiaperBadge";
 import { Icons } from "../components/Icons";
 import { colors } from "../utils/colors";
-import { aggregateByDayOfWeek, aggregateSleepByDay, dailyDiaperTotals, formatTime, formatSleepDateRange, parseDuration } from "../utils/formatters";
+import { aggregateByDayOfWeek, aggregateSleepByDay, dailyDiaperTotals, formatTime, parseDuration } from "../utils/formatters";
 import { useUnits } from "../utils/units";
 import { api } from "../api";
 import { TaskOverview } from "../components/TaskPanel";
 import { getLanguage, useTranslation } from "../locales";
 
 const COLLAPSED_COUNT = 3;
-const DEFAULT_ORDER = ["latest", "feeding", "sleep", "diapers", "medication", "tummy"];
+const DEFAULT_ORDER = ["latest", "feeding", "sleep", "diapers", "medication", "tummy", "care"];
 
 function relativeTime(value, t) {
   if (!value) return "–";
@@ -71,6 +76,45 @@ function LatestEvent({ title, icon, color, entry, time, primary, detail, extra, 
   );
 }
 
+export function compactDate(start, end, t) {
+  const a = new Date(start), b = new Date(end || start);
+  const today = new Date(), yesterday = new Date(today);
+  yesterday.setDate(today.getDate() - 1);
+  const label = d => {
+    if (a.getFullYear() === b.getFullYear()) {
+      if (d.toDateString() === today.toDateString()) return t("ui.today");
+      if (d.toDateString() === yesterday.toDateString()) return t("ui.yesterday");
+    }
+    return d.toLocaleDateString(getLocale(), { weekday: "short", day: "2-digit", month: "2-digit", year: a.getFullYear() !== b.getFullYear() || d.getFullYear() !== today.getFullYear() ? "numeric" : undefined });
+  };
+  if (a.toDateString() !== b.toDateString()) return label(a) + " → " + label(b);
+  return label(a) + (b.toDateString() === today.toDateString() ? " · " + relativeTime(b, t) : "");
+}
+
+export function CareSummary({ childId, settings, onOpen }) {
+  const t = useTranslation();
+  const [latest, setLatest] = useState(null), [draft, setDraft] = useState(null), [revision, setRevision] = useState(0);
+  useEffect(() => {
+    let active = true;
+    api.getCare(childId, 1).then(result => { if (active) setLatest(result.latest || []); })
+      .catch(() => { if (active) setLatest(false); });
+    return () => { active = false; };
+  }, [childId, revision]);
+  const types = settings.care_header_types?.length ? settings.care_header_types : ["bath", "full_wash", "quick_wash"];
+  const matches = { full_wash: ["bath", "full_wash"], quick_wash: ["bath", "full_wash", "quick_wash"] };
+  return <SectionCard title={t("plus.care")} icon={<Icons.Heart />} color="#06B6D4" onAdd={() => setDraft({})} addLabel={t("plus.addCare")}>
+    {latest === null ? t("plus.loading") : latest === false ? <button className="care-row" onClick={() => setRevision(x => x + 1)}>{t("ui.retry")}</button> :
+      types.filter(type => type !== "caraway_suppository").map(type => {
+        const entry = latest.find(row => (matches[type] || [type]).includes(row.care_type));
+        return <button key={type} className="care-row" disabled={!entry} onClick={() => setDraft({ entry })}>
+          <span>{t("plus.careTypes."+type)}</span><span>{entry ? relativeTime(entry.time, t) : t("plus.notRecorded")}</span>
+        </button>;
+      })}
+    <button className="care-row" onClick={onOpen}>{t("plus.careHistory")} →</button>
+    {draft && <CareForm childId={childId} entry={draft.entry} onSaved={() => setRevision(x => x + 1)} onClose={() => setDraft(null)} />}
+  </SectionCard>;
+}
+
 function Empty({ children }) {
   return <div className="empty-compact">{children}</div>;
 }
@@ -97,12 +141,14 @@ function ExpandableList({ listKey, entries, expanded, setExpanded, render, t }) 
 
 function CompactHistoryChart({ data, dataKey, color, unit = "" }) {
   const labelKey = data[0]?.day != null ? "day" : "date";
-  return <div className="overview-mini-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={data} barSize={14}><CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} /><XAxis dataKey={labelKey} tick={{ fill: "var(--text-dim)", fontSize: 10 }} axisLine={false} tickLine={false} /><YAxis hide /><Tooltip formatter={(value) => [`${Math.round(value * 10) / 10}${unit}`, ""]} contentStyle={{ background: "var(--tooltip-bg)", border: "1px solid var(--border)" }} /><Bar dataKey={dataKey} fill={color} radius={[5, 5, 0, 0]} /></BarChart></ResponsiveContainer></div>;
+  return <div className="overview-mini-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={data} barSize={14}><CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} /><XAxis dataKey={labelKey} tick={{ fill: "var(--text-dim)", fontSize: 10 }} axisLine={false} tickLine={false} /><YAxis hide /><Tooltip formatter={(value) => [`${Math.round(value * 10) / 10}${unit}`, ""]} contentStyle={{ background: "var(--tooltip-bg)", border: "1px solid var(--border)" }} /><Bar dataKey={dataKey} fill={color} radius={[5, 5, 0, 0]}>{data.map((_, i) => <Cell key={i} fillOpacity={i === data.length - 1 ? 0.45 : 1} />)}</Bar></BarChart></ResponsiveContainer></div>;
 }
 
-export default function OverviewTab({ childId, feedings, weeklyFeedings, sleepEntries, weeklySleep, changes, lastSolidChange, tummyTimes, medications, onEditEntry }) {
+export default function OverviewTab({ childId, feedings, weeklyFeedings, sleepEntries, weeklySleep, changes, lastSolidChange, tummyTimes, medications, onOpenCare, onEditEntry }) {
   const t = useTranslation();
   const units = useUnits();
+  const { density } = useDisplay();
+  const [showDetails, setShowDetails] = useState(false);
   const [expanded, setExpanded] = useState({});
   const [settings, setSettings] = useState({ overview_sections: DEFAULT_ORDER, overview_hidden: [] });
 
@@ -147,7 +193,11 @@ export default function OverviewTab({ childId, feedings, weeklyFeedings, sleepEn
     return () => window.removeEventListener("baby-buddy-settings-updated", updateSettings);
   }, []);
 
+  const completed = sleepWindows(weeklySleep || [], "calendar", 8).filter(w => !w.partial && w.total > 0);
+  const average = completed.length ? formatElapsedHM(Math.round(completed.reduce((sum,w) => sum + w.total, 0) / completed.length) * 60000) : "—";
   const sections = {
+    care: settings.overview_sections?.includes("care") && settings.overview_sections !== DEFAULT_ORDER
+      ? <CareSummary key={childId} childId={childId} settings={settings} onOpen={onOpenCare} /> : null,
     latest: (
       <section className="latest-events-section" key="latest">
         <h2>{t("plus.overview.latestEvents")}</h2>
@@ -155,41 +205,43 @@ export default function OverviewTab({ childId, feedings, weeklyFeedings, sleepEn
       </section>
     ),
     feeding: (
-      <SectionCard key="feeding" title={t("plus.overview.feedingHistory")} icon={<Icons.Bottle />} color={colors.feeding}>
+      <SectionCard key="feeding" onAdd={() => onEditEntry?.("feeding")} addLabel={t("ui.add")} title={t("plus.overview.feedingHistory")} icon={<Icons.Bottle />} color={colors.feeding}>
         {feedings.length ? <ExpandableList t={t} listKey="feedings" entries={feedings} expanded={expanded} setExpanded={setExpanded} render={(entry, index, shown) => <div className="entry-clickable" key={entry.id} onClick={() => onEditEntry?.("feeding", entry)}><TimelineItem time={`${formatTime(entry.start)}–${formatTime(entry.end || entry.start)}`} label={feedingLabel(entry, units.volume, t)} detail={`${durationText(entry.duration)} · ${relativeTime(entry.end || entry.start, t)}`} color={colors.feeding} isLast={index === shown.length - 1} /></div>} /> : <Empty>{t("plus.overview.noFeeding")}</Empty>}
         {showOverviewCharts && <CompactHistoryChart data={feedingChart} dataKey="count" color={colors.feeding} unit="×" />}
       </SectionCard>
     ),
     sleep: (
-      <SectionCard key="sleep" title={t("plus.overview.sleepHistory")} icon={<Icons.Moon />} color={colors.sleep}>
-        {sleepEntries.length ? <ExpandableList t={t} listKey="sleep" entries={sleepEntries} expanded={expanded} setExpanded={setExpanded} render={(entry, index, shown) => <div className="entry-clickable" key={entry.id} onClick={() => onEditEntry?.("sleep", entry)}><TimelineItem time={`${formatTime(entry.start)}–${entry.end ? formatTime(entry.end) : t("time.ongoing")}`} label={`${durationText(entry.duration)}${entry.nap ? ` · ${t("plus.timeline.nap")}` : ""}`} detail={`${formatSleepDateRange(entry.start, entry.end)} · ${relativeTime(entry.end || entry.start, t)}`} color={colors.sleep} isLast={index === shown.length - 1} /></div>} /> : <Empty>{t("plus.overview.noSleep")}</Empty>}
+      <SectionCard key="sleep" onAdd={() => onEditEntry?.("sleep")} addLabel={t("ui.add")} help={showOverviewCharts && t("sleepExplanation", nightWindowFromSettings(settings))} title={t("plus.overview.sleepHistory")} icon={<Icons.Moon />} color={colors.sleep}>
+        {sleepEntries.length ? <ExpandableList t={t} listKey="sleep" entries={sleepEntries} expanded={expanded} setExpanded={setExpanded} render={(entry, index, shown) => <div className="entry-clickable" key={entry.id} onClick={() => onEditEntry?.("sleep", entry)}><TimelineItem time={`${formatTime(entry.start)}–${entry.end ? formatTime(entry.end) : t("time.ongoing")}`} label={`${durationText(entry.duration)}${entry.nap ? ` · ${t("plus.timeline.nap")}` : ""}`} detail={compactDate(entry.start, entry.end, t)} color={colors.sleep} isLast={index === shown.length - 1} /></div>} /> : <Empty>{t("plus.overview.noSleep")}</Empty>}
+        {showOverviewCharts && <div className="chart-average">{t("ui.average", { average, count: completed.length })}</div>}
         {showOverviewCharts && <CompactHistoryChart data={sleepChart} dataKey="hours" color={colors.sleep} unit=" h" />}
-        {showOverviewCharts && <p className="form-hint">{t("sleepCalendarTitle")}. {t("sleepExplanation")}</p>}
+
       </SectionCard>
     ),
     diapers: (
-      <SectionCard key="diapers" title={t("plus.overview.diaperHistory")} icon={<Icons.Droplet />} color={colors.diaper}>
+      <SectionCard key="diapers" onAdd={() => onEditEntry?.("diaper")} addLabel={t("ui.add")} title={t("plus.overview.diaperHistory")} icon={<Icons.Droplet />} color={colors.diaper}>
         {changes.length ? <ExpandableList t={t} listKey="diapers" entries={changes} expanded={expanded} setExpanded={setExpanded} render={(entry) => <button className="diaper-recent-row" key={entry.id} onClick={() => onEditEntry?.("diaper", entry)}><DiaperBadge type={entry.wet && entry.solid ? "both" : entry.solid ? "solid" : entry.wet ? "wet" : "hygiene"} /><strong>{formatTime(entry.time)}</strong><span>{diaperType(entry, t)}</span><small>{relativeTime(entry.time, t)}</small></button>} /> : <Empty>{t("plus.overview.noDiaper")}</Empty>}
         {showOverviewCharts && <CompactHistoryChart data={diaperChart} dataKey="count" color={colors.diaper} unit="×" />}
       </SectionCard>
     ),
     medication: (
-      <SectionCard key="medication" title={t("plus.overview.medicationHistory")} icon={<Icons.Heart />} color={colors.temp}>
+      <SectionCard key="medication" onAdd={() => onEditEntry?.("medication")} addLabel={t("ui.add")} title={t("plus.overview.medicationHistory")} icon={<Icons.Heart />} color={colors.temp}>
         {medications.length ? <ExpandableList t={t} listKey="medication" entries={medications} expanded={expanded} setExpanded={setExpanded} render={(entry, index, shown) => <div className="entry-clickable" key={entry.id} onClick={() => onEditEntry?.("medication", entry)}><TimelineItem time={formatTime(entry.time)} label={`${entry.name}${entry.dosage != null ? ` · ${entry.dosage} ${entry.dosage_unit}` : ""}`} detail={`${relativeTime(entry.time, t)}${nextDoseText(entry, t) ? ` · ${nextDoseText(entry, t)}` : ""}`} color={colors.temp} isLast={index === shown.length - 1} /></div>} /> : <Empty>{t("plus.overview.noMedication")}</Empty>}
       </SectionCard>
     ),
     tummy: (
-      <SectionCard key="tummy" title={t("plus.overview.tummyHistory")} icon={<Icons.Sun />} color={colors.tummy}>
+      <SectionCard key="tummy" onAdd={() => onEditEntry?.("tummy")} addLabel={t("ui.add")} title={t("plus.overview.tummyHistory")} icon={<Icons.Sun />} color={colors.tummy}>
         {tummyTimes.length ? <ExpandableList t={t} listKey="tummy" entries={tummyTimes} expanded={expanded} setExpanded={setExpanded} render={(entry, index, shown) => <div className="entry-clickable" key={entry.id} onClick={() => onEditEntry?.("tummy", entry)}><TimelineItem time={`${formatTime(entry.start)}–${entry.end ? formatTime(entry.end) : t("time.ongoing")}`} label={durationText(entry.duration)} detail={relativeTime(entry.end || entry.start, t)} color={colors.tummy} isLast={index === shown.length - 1} /></div>} /> : <Empty>{t("plus.overview.noTummy")}</Empty>}
       </SectionCard>
     ),
   };
 
   return (
-    <div className="overview-layout">
+    <div className={showDetails ? "overview-layout show-details" : "overview-layout"}>
+      {density === "minimal" && <button type="button" className="expand-toggle" aria-expanded={showDetails} onClick={() => setShowDetails(!showDetails)}>{t(showDetails ? "plus.overview.showLess" : "plus.overview.showAll")}</button>}
       {visible("tasks") && <div className="overview-tasks"><TaskOverview childId={childId} hideWhenEmpty /></div>}
       <div className="overview-categories">
-        {order.filter(visible).filter((section) => section === "latest" || showHistory).map((section) => sections[section])}
+        {order.filter(visible).filter((section) => section === "latest" || section === "care" || showHistory).map((section) => sections[section])}
       </div>
       <div className="overview-bottom" aria-hidden="true" />
     </div>

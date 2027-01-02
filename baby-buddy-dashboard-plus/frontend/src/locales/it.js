@@ -1,4 +1,5 @@
 export default {
+  ui: {"help":"Spiegazioni","info":"Pulsante informazioni","always":"Mostra sempre","hidden":"Nascondi","density":"Densità informazioni","comfortable":"Comoda","compact":"Compatta","minimal":"Minima","badge":"Mostra numero errori nelle impostazioni (questo dispositivo)","sidebar":"Nome nella barra HA (per tutti)","rename":"Applica nome","reset":"Ripristina predefinito","saved":"Salvato. Se necessario ricarica Home Assistant.","unavailable":"Rinomina disponibile solo nel pannello HA corretto con accesso amministratore.","failed":"Impossibile verificare il nome. Controlla versione HA e permessi.","average":"Media {average} · {count} giorni completi con dati (ultimi 7 giorni)","today":"Oggi","yesterday":"Ieri","add":"Aggiungi voce","retry":"Ricarica cura"},
   syncAgeDescription: "Ultimo aggiornamento riuscito: {time} · {age} fa",
   timelineBackfillMode: "Modalità inserimento passato",
   timelineAddEntry: "＋ Aggiungi registrazione passata",

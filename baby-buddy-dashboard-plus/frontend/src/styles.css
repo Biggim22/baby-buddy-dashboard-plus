@@ -698,6 +698,22 @@ body { overflow-x: hidden; }
 @media (max-width: 600px) { .diaper-stock-range { grid-template-columns: 1fr; } .diaper-size-log-form { grid-template-columns: 1fr 1fr; } .diaper-size-log-form button { grid-column: 1 / -1; } .diaper-range-row { grid-template-columns: 1fr 1fr; } .medication-list-row { grid-template-columns: 1fr 1fr; } .care-migration-notice { flex-direction: column; align-items: stretch; } }
 
 .timeline-tab { max-width: 820px; margin: 0 auto; }
+.help-toggle, .section-add, .sidebar-edit button, .care-row { min-height:44px; min-width:44px; padding:6px 10px; color:var(--accent); background:transparent; border:0; cursor:pointer; font:inherit; }
+.help-toggle,.section-add { font-size:20px; border-radius:12px; }
+.help-toggle:hover,.section-add:hover,.care-row:hover { background:color-mix(in srgb,var(--accent) 10%,transparent); }
+.help-text { text-align:left; font-size:13px; line-height:1.55; padding:8px; overflow-wrap:anywhere; }
+.section-heading { flex-wrap:wrap; }
+.section-heading > .help-wrap { display:contents; }
+.section-heading > .help-wrap > .help-text, .section-heading > .help-text { flex-basis:100%; order:5; }
+.sidebar-edit input { width:100%; padding:10px; border:1px solid var(--border); background:var(--bg); color:var(--text); border-radius:8px; }
+.care-row { display:flex; width:100%; align-items:center; justify-content:space-between; gap:8px; text-align:left; border-bottom:1px solid var(--border); }
+.care-row:disabled { color:var(--text-muted); cursor:default; }
+.chart-average { font-size:12px; color:var(--text-muted); margin:12px 0 4px; }
+:root[data-density="compact"], :root[data-density="minimal"] { --section-top:8px 12px 0; --section-body:6px 12px 10px; }
+:root:not([data-density="comfortable"]) .overview-categories { gap:10px; }
+:root[data-density="minimal"] .overview-layout:not(.show-details) .overview-mini-chart, :root[data-density="minimal"] .overview-layout:not(.show-details) .latest-event-content > small:not(.latest-event-extra) { display:none; }
+.section-card .entry-clickable, .section-card .expand-toggle { min-height:44px; }
+.section-card .chart-mode-button { min-width:44px; min-height:44px; }
 .timeline-filters { border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin: 0 0 16px; min-width: 0; }
 .timeline-filters legend { padding: 0 6px; font-weight: 600; }
 .timeline-filter-actions, .timeline-filter-options { display: flex; flex-wrap: wrap; gap: 8px; }

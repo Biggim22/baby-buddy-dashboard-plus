@@ -92,7 +92,9 @@ Der Verlauf fasst Schlaf-, Fütterungs-, Windel- und weitere Ereignisse eines Ta
 
 Baby Buddy Dashboard Plus ist ein erweitertes Home-Assistant-Dashboard für [Baby Buddy](https://github.com/babybuddy/babybuddy), die eigentliche Anwendung für Erfassung und Datenhaltung von Mahlzeiten, Schlaf, Windeln, Medikamenten und Wachstum. Plus verbindet sich über den Baby-Buddy-API-Schlüssel mit einer bestehenden Instanz und ergänzt das ursprüngliche [Baby Buddy Dashboard](https://github.com/mbentancour/baby-buddy-dashboard) um ausführlichere Auswertungen, Pflege- und Alltagsorganisation, bearbeitbare Verläufe sowie weitreichende Personalisierung. Pflege, Aufgaben und Termine sind zusätzliche, lokal im geschützten Home-Assistant-App-Datenverzeichnis gespeicherte Plus-Funktionen.
 
-Die Plus-Version wird als eigenständige App mit dem Slug `baby-buddy-dashboard-plus` installiert. Sie ersetzt weder Baby Buddy noch zwingend das originale Dashboard: Beide können parallel installiert sein. Die Bezeichnung in der Home-Assistant-Seitenleiste lässt sich im Dashboard zwischen **„Baby Buddy Dashboard Plus“** und dem Namen des in Baby Buddy ausgewählten Kindes umschalten.
+Die Plus-Version wird als eigenständige App mit dem Slug `baby-buddy-dashboard-plus` installiert. Sie ersetzt weder Baby Buddy noch zwingend das originale Dashboard: Beide können parallel installiert sein. In unterstützten Home-Assistant-Installationen können Administratoren unter **Einstellungen → Allgemein** den gemeinsamen Seitenleistentitel ändern oder zurücksetzen.
+
+**Neu in 2.6.6:** Unter **Darstellung** lassen sich Hilfetexte und Anzeigedichte pro Browser einstellen. Das Fehlerprotokoll bleibt unter **System** verfügbar, die Zahl am Zahnrad ist standardmäßig aus. Unter **Inhalte** lässt sich die Pflege-Kachel auf der Übersicht aktivieren und verschieben.
 
 ### Auf einen Blick
 
@@ -217,7 +219,9 @@ npm run build
 
 Baby Buddy Dashboard Plus is an extended Home Assistant dashboard for [Baby Buddy](https://github.com/babybuddy/babybuddy), the application responsible for entering and storing feedings, sleep, diapers, medication and growth data. It connects to an existing Baby Buddy instance through its API key and builds on the approachable [Baby Buddy Dashboard](https://github.com/mbentancour/baby-buddy-dashboard) interface with richer analytics, care and daily-life tracking, editable history, and extensive personalisation. Care, tasks and appointments are additional Plus features stored locally in Home Assistant's protected app-data directory.
 
-Plus installs as a separate app with the `baby-buddy-dashboard-plus` slug. It does not replace Baby Buddy and does not require replacing the upstream dashboard; both can be installed in parallel. The Home Assistant sidebar label can be switched inside the dashboard between **“Baby Buddy Dashboard Plus”** and the selected child’s name.
+Plus installs as a separate app with the `baby-buddy-dashboard-plus` slug. It does not replace Baby Buddy and does not require replacing the upstream dashboard; both can be installed in parallel. On supported Home Assistant installations, administrators can rename or reset the shared sidebar title in **Settings → General**.
+
+**New in 2.6.6:** Choose help visibility and display density per browser under **Appearance**. The error log stays available under **System**, with its badge off by default. Enable and reorder the optional Overview Care card under **Content**.
 
 ### At a glance
 

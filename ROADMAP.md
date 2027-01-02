@@ -11,6 +11,20 @@ Baby Buddy Dashboard Plus remains a dashboard and companion for [Baby Buddy](htt
 - **Research** — worth investigating before a product decision.
 - **Candidate** — useful idea, but not committed to a release.
 
+## 2.6.6 — Completed
+
+Combined the planned 2.6.6–2.6.8 work into one release: contextual help,
+optional error badge, Overview Care, shorter dates, chart and card actions,
+display density and an administrator-editable Home Assistant panel title.
+Device acceptance: check mobile and desktop layouts and panel title persistence in HA.
+
+## Next priorities (tentative)
+
+- 2.7: opt-in Home Assistant entity controls on Overview.
+- 2.7.x: concise paediatric summary targeting half an A4 page.
+- 2.8.x: clothing-size planner and persistent feeding drafts at timer start.
+- Research: multi-child overview and sleep sounds. Clarify the standalone Docker image request before scheduling it.
+
 ## 2.6.5 — Completed
 
 - Diaper forecast expects the typical wear time per size, uses the weight along the WHO curve as upper bound, ends at the calculator's own switch to the next size and uses weekly usage averages. Families can record size changes with their date.
@@ -115,8 +129,6 @@ maintainer approval; complete pagination remains mandatory.
 - Add hints locating pumping enablement and the existing calendar bridge.
 ## After 2.6 — deferred by maintainer
 
-- Sidebar title selection (child name or default app title): implement a real
-  persisted connection to the HA panel configuration; not part of 2.6.
 - Timer-start type/method selection: reviewed, deferred beyond 2.6. It needs a
   server-persisted per-timer draft keyed to the Baby Buddy timer ID, plus explicit
   reconciliation of offline temporary IDs, completion/discard cleanup and
@@ -174,7 +186,7 @@ Allow an optional Overview card with a small, user-selected set of Home Assistan
 - The card follows the existing per-tab visibility and ordering controls and is disabled by default.
 - Device and service names are shown exactly as supplied by Home Assistant; the UI makes no claim that an entity is medically relevant or safe for unattended operation.
 
-### Care on Overview — Planned with the Overview controls
+### Care on Overview — Completed in 2.6.6
 
 Offer Care as an optional Overview section, so families can see the selected latest care entries alongside the existing last-event cards without first switching to the Care tab.
 

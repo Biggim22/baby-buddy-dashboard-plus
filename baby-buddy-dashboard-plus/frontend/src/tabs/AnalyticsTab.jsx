@@ -1,3 +1,4 @@
+import { Help } from "../components/DisplayOptions";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import {
@@ -207,9 +208,9 @@ export default function AnalyticsTab({ childId, birthDate, childSex, hiddenCards
         <div className="analytics-summary-card" style={{ "--summary-color": colors.sleep }}><Icons.Moon /><span>{t("plus.analytics.averageSleep")}</span><strong>{averageSleep ? formatMinutes(averageSleep * 60) : "—"}</strong><small>{t("plus.analytics.perDay30")}</small></div>
         <div className="analytics-summary-card" style={{ "--summary-color": colors.diaper }}><Icons.Droplet /><span>{t("plus.analytics.averageDiapers")}</span><strong>{averageDiapers ? `${averageDiapers}×` : "—"}</strong><small>{t("plus.analytics.perDay30")}</small></div>
       </div>}
-      {!hiddenCards.includes("sleep") && <SectionCard style={cardStyle("sleep")} title={sleepPeriodMode === "calendar" ? t("sleepCalendarTitle") : t("plus.analytics.rollingSleep")} icon={<Icons.Moon />} color={colors.sleep} actions={<SleepPeriodMenu value={sleepPeriodMode} onChange={updateSleepPeriodMode} t={t} />}>
-        <p className="form-hint">{t("sleepExplanation", nightWindow)}</p>
-        {sleepPeriodMode === "calendar" && <p className="form-hint">{t("sleepCalendarSplit")}</p>}
+      {!hiddenCards.includes("sleep") && <SectionCard style={cardStyle("sleep")} title={sleepPeriodMode === "calendar" ? t("sleepCalendarTitle") : t("plus.analytics.rollingSleep")} icon={<Icons.Moon />} color={colors.sleep} help={<>{t("sleepExplanation", nightWindow)} {sleepPeriodMode === "calendar" && t("sleepCalendarSplit")}</>} actions={<SleepPeriodMenu value={sleepPeriodMode} onChange={updateSleepPeriodMode} t={t} />}>
+
+
         <div className="segmented-control">
           {[{ id: "day", label: t("plus.analytics.daySleep") }, { id: "night", label: t("plus.analytics.nightSleep") }, { id: "total", label: t("plus.analytics.totalSleep") }].map((item) => <button key={item.id} className={sleepMode === item.id ? "selected" : ""} onClick={() => setSleepMode(item.id)}>{item.label}</button>)}
         </div>

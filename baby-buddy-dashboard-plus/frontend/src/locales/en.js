@@ -1,4 +1,5 @@
 export default {
+  ui: {"help":"Explanations","info":"Info button","always":"Always show","hidden":"Hide","density":"Information density","comfortable":"Comfortable","compact":"Compact","minimal":"Minimal","badge":"Show error count on settings (this device)","sidebar":"HA sidebar name (everyone)","rename":"Apply name","reset":"Restore default","saved":"Saved. Reload Home Assistant if needed.","unavailable":"Renaming requires the matching Home Assistant panel and administrator access.","failed":"Could not verify the name. Check HA version and permissions.","average":"Avg {average} · {count} complete days with records (last 7 days)","today":"Today","yesterday":"Yesterday","add":"Add entry","retry":"Reload care"},
   syncAgeDescription: "Last successful refresh: {time} · {age} ago",
   timelineBackfillMode: "Backfill mode",
   timelineAddEntry: "＋ Add past entry",

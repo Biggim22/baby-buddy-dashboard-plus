@@ -1,6 +1,7 @@
-export default function SectionCard({ title, icon, children, color, actions, style, className = "" }) {
+import { Help } from "./DisplayOptions";
+export default function SectionCard({ title, icon, children, color, actions, style, className = "", help, onAdd, addLabel }) {
   return (
-    <div className={className}
+    <div className={`section-card ${className}`}
       style={{
         background: "var(--card-bg)",
         borderRadius: 16,
@@ -10,8 +11,9 @@ export default function SectionCard({ title, icon, children, color, actions, sty
       }}
     >
       <div
+        className="section-heading"
         style={{
-          padding: "14px 16px 4px",
+          padding: "var(--section-top, 14px 16px 4px)",
           display: "flex",
           alignItems: "center",
           gap: 10,
@@ -43,9 +45,11 @@ export default function SectionCard({ title, icon, children, color, actions, sty
         >
           {title}
         </span>
+        {onAdd && <button className="section-add" type="button" aria-label={addLabel || title} onClick={onAdd}>＋</button>}
+        {help && <Help label={title}>{help}</Help>}
         {actions}
       </div>
-      <div style={{ padding: "8px 16px 14px" }}>{children}</div>
+      <div style={{ padding: "var(--section-body, 8px 16px 14px)" }}>{children}</div>
     </div>
   );
 }

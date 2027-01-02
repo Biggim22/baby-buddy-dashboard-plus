@@ -1,3 +1,4 @@
+import { DisplayOptions, Help } from "./DisplayOptions";
 import { useState, useSyncExternalStore } from "react";
 import Modal from "./Modal";
 import { Icons } from "./Icons";
@@ -114,13 +115,14 @@ export default function SettingsModal({ childId, connected, lastSync, errorMessa
         ))}
       </div>
 
-      <p className="form-hint">{t("settingsLanguageImmediate")}</p>
+      <Help>{t("settingsLanguageImmediate")}</Help>
       </div>
       <div hidden={group !== "system"}>
 
       <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text-dim)", textTransform: "uppercase", letterSpacing: "0.03em", marginTop: 24, marginBottom: 10 }}>
         {t("settings.errorLog")}
       </div>
+      <DisplayOptions badgeOnly />
       {log.length === 0 ? (
         <div style={{ color: "var(--text-dim)", fontSize: 13, textAlign: "center", padding: 20 }}>
           {t("settings.noErrorsRecorded")}

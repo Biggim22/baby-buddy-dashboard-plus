@@ -1,4 +1,5 @@
 export default {
+  ui: {"help":"Erklärungstexte","info":"Über Infosymbol","always":"Immer anzeigen","hidden":"Ausblenden","density":"Informationsdichte","comfortable":"Komfortabel","compact":"Kompakt","minimal":"Minimal","badge":"Fehleranzahl am Zahnrad anzeigen (dieses Gerät)","sidebar":"Name in der HA-Seitenleiste (für alle)","rename":"Namen übernehmen","reset":"Standard wiederherstellen","saved":"Gespeichert. Ggf. Home Assistant neu laden.","unavailable":"Umbenennen nur im passenden Home-Assistant-Panel mit Adminrechten verfügbar.","failed":"Name konnte nicht bestätigt werden. Bitte HA-Version und Berechtigungen prüfen.","average":"Ø {average} · {count} abgeschlossene Tage mit Einträgen (letzte 7 Tage)","today":"Heute","yesterday":"Gestern","add":"Eintrag hinzufügen","retry":"Pflege erneut laden"},
   syncAgeDescription: "Letzte erfolgreiche Aktualisierung: {time} · vor {age}",
   timelineBackfillMode: "Nachtragemodus",
   timelineAddEntry: "＋ Eintrag nachtragen",

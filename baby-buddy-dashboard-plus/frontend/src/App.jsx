@@ -1,3 +1,4 @@
+import { DensityRoot, useDisplay } from "./components/DisplayOptions";
 import { Component, useState, useEffect, useRef, useSyncExternalStore } from "react";
 import { useBabyData } from "./hooks/useBabyData";
 import { api } from "./api";
@@ -156,6 +157,7 @@ export default function App() {
     return () => window.removeEventListener("baby-buddy-settings-updated", bump);
   }, []);
 
+  const { badge } = useDisplay();
   const errorLog = useSyncExternalStore(subscribeErrorLog, getErrorLog);
   const [activeTab, setActiveTab] = useState("overview");
   const [modal, setModal] = useState(null);
@@ -200,6 +202,7 @@ export default function App() {
   return (
     <UnitContext.Provider value={data.unitSystem}>
     <div className="app">
+      <DensityRoot />
       {/* Header */}
       <header className="app-header fade-in">
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
@@ -244,10 +247,10 @@ export default function App() {
             style={{ position: "relative" }}
             onClick={() => setShowSettings(true)}
             title={t("header.settings")}
-            aria-label={errorLog.length > 0 ? t("header.settingsUnread", { count: errorLog.length }) : t("header.settings")}
+            aria-label={badge && errorLog.length > 0 ? t("header.settingsUnread", { count: errorLog.length }) : t("header.settings")}
           >
             <Icons.Settings />
-            {errorLog.length > 0 && (
+            {badge && errorLog.length > 0 && (
               <span
                 style={{
                   position: "absolute",
@@ -368,7 +371,7 @@ export default function App() {
       <main className="tab-content">
         <TabErrorBoundary key={`${activeTab}-${settingsVersion}`} onBack={() => setActiveTab("overview")}>
         {activeTab === "overview" && (
-          <OverviewTab
+          <OverviewTab onOpenCare={() => setActiveTab("care")}
             childId={data.child?.id}
             demoMode={data.demoMode}
             feedings={data.monthlyFeedings}

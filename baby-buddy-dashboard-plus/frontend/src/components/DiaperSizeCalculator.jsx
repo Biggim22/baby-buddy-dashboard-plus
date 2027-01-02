@@ -1,3 +1,4 @@
+import { Help } from "./DisplayOptions";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import SectionCard from "./SectionCard";
@@ -259,7 +260,7 @@ function DiaperSizeLog({ childId, ranges, result, log, onSaved }) {
       </form>
       {error && <p className="form-hint" role="alert">{t("plus.diaperCalculator.saveSwitchError")}</p>}
       {log.length > 0 && <ul>{[...log].reverse().map((entry) => <li key={entry.since}><span>{t("plus.diaperCalculator.wornSince", { size: entry.label, date: showDate(entry.since) })}</span><button type="button" disabled={busy} aria-label={t("plus.diaperCalculator.removeSwitch", { size: entry.label, date: showDate(entry.since) })} onClick={() => save(log.filter((item) => item.since !== entry.since))}>×</button></li>)}</ul>}
-      <p className="form-hint">{t("plus.diaperCalculator.logHint")}</p>
+      <Help>{t("plus.diaperCalculator.logHint")}</Help>
     </>}
   </div>;
 }
@@ -295,8 +296,8 @@ export default function DiaperSizeCalculator({ childId, weights, heights, bmis, 
         {result.chosen !== home && <small>{t(result.worn ? "plus.diaperCalculator.alternativeWornHint" : "plus.diaperCalculator.alternativeHint", { size: result.chosen.label, recommended: result.recommended.label, worn: result.worn?.label })} <button type="button" className="diaper-back-button" onClick={() => setSizeLabel(null)}>{t(result.worn ? "plus.diaperCalculator.backToWorn" : "plus.diaperCalculator.backToRecommended")}</button></small>}
       </div>
       <DiaperSizeLog key={childId} childId={childId} ranges={ranges} result={result} log={Array.isArray(settings.diaper_size_log) ? settings.diaper_size_log : []} onSaved={(saved) => { setSettings(saved); setSizeLabel(null); }} />
-      {result.enoughData ? <><div className="diaper-stock-range"><div><span>{t("plus.diaperCalculator.minimum")}</span><strong>{result.lowerCount}</strong><small>{forecastDate(result.lowerDays)}</small></div><div className="expected"><span>{t("plus.diaperCalculator.expected")}</span><strong>{result.expectedCount}</strong><small>{forecastDate(result.expectedDays)}</small></div><div><span>{t("plus.diaperCalculator.maximum")}</span><strong>{result.upperCount}</strong><small>{forecastDate(result.upperDays)}</small></div></div><p className="form-hint">{result.nextLabel ? `${t("plus.diaperCalculator.projectionTarget", { size: result.nextLabel, weight: result.switchAt.toFixed(1) })} ` : ""}{t("plus.diaperCalculator.projection", { days: result.daily.length, weights: result.weightCount, rate: Math.round(result.growthRate * 1000), low: result.usageLow.toFixed(1), high: result.usageHigh.toFixed(1) })}{result.wearMonths ? ` ${t(result.wearFactor === 1 ? "plus.diaperCalculator.projectionWear" : "plus.diaperCalculator.projectionWearPersonal", { months: result.wearMonths.toFixed(1) })}` : ""}{result.usesWho ? ` ${t("plus.diaperCalculator.projectionWho")}` : ""}</p></> : <div className="diaper-data-warning">{t("plus.diaperCalculator.moreData", { days: result.nonEmptyDays, weights: result.weightCount })}</div>}
-      <p className="form-hint">{t("plus.diaperCalculator.fitNotice")}</p>
+      {result.enoughData ? <><div className="diaper-stock-range"><div><span>{t("plus.diaperCalculator.minimum")}</span><strong>{result.lowerCount}</strong><small>{forecastDate(result.lowerDays)}</small></div><div className="expected"><span>{t("plus.diaperCalculator.expected")}</span><strong>{result.expectedCount}</strong><small>{forecastDate(result.expectedDays)}</small></div><div><span>{t("plus.diaperCalculator.maximum")}</span><strong>{result.upperCount}</strong><small>{forecastDate(result.upperDays)}</small></div></div><Help>{result.nextLabel ? `${t("plus.diaperCalculator.projectionTarget", { size: result.nextLabel, weight: result.switchAt.toFixed(1) })} ` : ""}{t("plus.diaperCalculator.projection", { days: result.daily.length, weights: result.weightCount, rate: Math.round(result.growthRate * 1000), low: result.usageLow.toFixed(1), high: result.usageHigh.toFixed(1) })}{result.wearMonths ? ` ${t(result.wearFactor === 1 ? "plus.diaperCalculator.projectionWear" : "plus.diaperCalculator.projectionWearPersonal", { months: result.wearMonths.toFixed(1) })}` : ""}{result.usesWho ? ` ${t("plus.diaperCalculator.projectionWho")}` : ""}</Help></> : <div className="diaper-data-warning">{t("plus.diaperCalculator.moreData", { days: result.nonEmptyDays, weights: result.weightCount })}</div>}
+      <Help>{t("plus.diaperCalculator.fitNotice")}</Help>
     </div>}
   </SectionCard>;
 }

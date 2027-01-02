@@ -1,3 +1,4 @@
+import { Help } from "../components/DisplayOptions";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import { Icons } from "../components/Icons";
@@ -150,9 +151,9 @@ export default function TimelineTab({ childId, childName, hiddenCards = [], sort
         <Icon />{labels[type]} <span aria-hidden="true">· {counts[type]}</span>
       </label>; })}</div>
     </fieldset>
-    <p className="form-hint">{t("timelineGuide")}</p>
+    <Help>{t("timelineGuide")} {t("timelineCoverage")}</Help>
     <p className="form-hint">{t(sortOrder === "oldest" ? "timelineOldest" : "timelineNewest")}</p>
-    <p className="form-hint">{t("timelineCoverage")}</p>
+
     {loading && <div className="empty-state">{t("plus.loading")}</div>}
     {error && <div className="preview-error">{error}</div>}
     {!loading && !error && events.length === 0 && <div className="empty-state">{t("timelineFilterEmpty")}</div>}
