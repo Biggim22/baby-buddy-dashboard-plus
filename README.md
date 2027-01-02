@@ -88,6 +88,11 @@ Der Verlauf fasst Schlaf-, Fütterungs-, Windel- und weitere Ereignisse eines Ta
 
 ## Deutsch
 
+### Neu in 2.6.7
+
+Kompaktere Ereigniskarten, laufender Schlaf direkt in der Übersicht, Pflege-Icons und die Kategorie **Vollbad / geduscht**. Die Wasch-Hierarchie wird in den Einstellungen sichtbar erklärt. Info-Buttons stehen bei ihrer Überschrift. Vergangene Termine werden ausgeblendet, bleiben aber über **Vergangene Termine anzeigen** erreichbar. Ohne Endzeit bleiben lokale Termine bis Tagesende sichtbar; Kalendertermine bis zum hinterlegten Ende. Nach dem Update bereits offene Dashboard-Tabs neu laden.
+
+
 ### Was ist Baby Buddy Dashboard Plus?
 
 Baby Buddy Dashboard Plus ist ein erweitertes Home-Assistant-Dashboard für [Baby Buddy](https://github.com/babybuddy/babybuddy), die eigentliche Anwendung für Erfassung und Datenhaltung von Mahlzeiten, Schlaf, Windeln, Medikamenten und Wachstum. Plus verbindet sich über den Baby-Buddy-API-Schlüssel mit einer bestehenden Instanz und ergänzt das ursprüngliche [Baby Buddy Dashboard](https://github.com/mbentancour/baby-buddy-dashboard) um ausführlichere Auswertungen, Pflege- und Alltagsorganisation, bearbeitbare Verläufe sowie weitreichende Personalisierung. Pflege, Aufgaben und Termine sind zusätzliche, lokal im geschützten Home-Assistant-App-Datenverzeichnis gespeicherte Plus-Funktionen.
@@ -214,6 +219,11 @@ npm run build
 ---
 
 ## English
+
+### New in 2.6.7
+
+Denser event cards, ongoing sleep on Overview, shared Care icons and the **Full bath / shower** category. Settings show the washing hierarchy. Info controls have contextual headings. Past appointments are hidden but remain accessible with **Show past appointments**. Local appointments without end times remain for their whole day; calendar events use their end time. Reload any dashboard tabs left open during the update.
+
 
 ### What is Baby Buddy Dashboard Plus?
 

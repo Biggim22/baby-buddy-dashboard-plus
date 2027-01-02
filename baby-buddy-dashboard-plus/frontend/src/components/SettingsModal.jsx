@@ -1,4 +1,4 @@
-import { DisplayOptions, Help } from "./DisplayOptions";
+import { DisplayOptions, HelpHeading } from "./DisplayOptions";
 import { useState, useSyncExternalStore } from "react";
 import Modal from "./Modal";
 import { Icons } from "./Icons";
@@ -115,7 +115,7 @@ export default function SettingsModal({ childId, connected, lastSync, errorMessa
         ))}
       </div>
 
-      <Help>{t("settingsLanguageImmediate")}</Help>
+      <HelpHeading title={t("settings.language")}>{t("settingsLanguageImmediate")}</HelpHeading>
       </div>
       <div hidden={group !== "system"}>
 

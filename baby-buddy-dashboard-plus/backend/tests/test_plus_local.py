@@ -312,7 +312,7 @@ async def test_bath_reminders_ignore_orphaned_local_child_records(monkeypatch, t
 
     # The filter does not disable valid reminders: it only excludes the stale child ID.
     await plus_local.check_bath_reminders(active_child_ids={1})
-    assert sent == [(1, "Baby Buddy – Vollbad", "Es wurde noch kein Vollbad erfasst.")]
+    assert sent == [(1, "Baby Buddy – Vollbad / Duschen", "Es wurde noch kein Vollbad / Duschen erfasst.")]
 
 
 async def test_reminders_are_sent_in_italian(monkeypatch, tmp_path):
@@ -334,7 +334,7 @@ async def test_reminders_are_sent_in_italian(monkeypatch, tmp_path):
     await plus_local.check_task_reminders(active_child_ids={1})
 
     assert sent == [
-        (1, "Baby Buddy – Bagno completo", "Non è ancora stato registrato alcun bagno completo."),
+        (1, "Baby Buddy – Bagno completo / doccia", "Non è ancora stato registrato alcun bagno completo / doccia."),
         (1, "Baby Buddy – Promemoria", "Promemoria: «Visita è domani alle 09:30.»"),
     ]
 

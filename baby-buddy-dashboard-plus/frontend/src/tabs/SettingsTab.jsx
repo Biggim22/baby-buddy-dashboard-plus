@@ -1,4 +1,5 @@
-import { DisplayOptions, Help } from "../components/DisplayOptions";
+import CareIcon from "../components/CareIcon";
+import { DisplayOptions, HelpHeading } from "../components/DisplayOptions";
 import SidebarTitle from "../components/SidebarTitle";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
@@ -338,8 +339,8 @@ export default function SettingsTab({ childId, embedded = false, group = null })
 
   return (
     <div className={`${embedded ? "" : "fade-in "}settings-preview-layout`}>
-      {group === "content" && <Help>{t("pumpingDiscovery")}</Help>}
-      {group === "ha" && <Help>{t("calendarDiscovery")}</Help>}
+      {group === "content" && <HelpHeading title={t("plus.settings.cardsPerTab")}>{t("pumpingDiscovery")}</HelpHeading>}
+      {group === "ha" && <HelpHeading title={t("plus.settings.calendar")}>{t("calendarDiscovery")}</HelpHeading>}
       {group == null && <nav className="settings-jump" aria-label={t("plus.settings.jumpTo")}>
         {SECTIONS.map(([id, label]) => <button key={id} type="button" onClick={() => jumpTo(id)}>{t(label)}</button>)}
       </nav>}
@@ -347,12 +348,12 @@ export default function SettingsTab({ childId, embedded = false, group = null })
       {section("general", t("settingsGroups.general"), <Icons.Settings />, "#64748B", <>
         <label>{t("plus.timeFormat")}<select value={settings.time_format} onChange={(event) => update("time_format", event.target.value)}><option value="24h">24-hour</option><option value="12h">12-hour</option></select></label>
         <SidebarTitle />
-        <div className="settings-subheading">{t("plus.settings.nightWindow")}</div>
+        <HelpHeading title={t("plus.settings.nightWindow")}>{t("plus.settings.nightWindowHint")}</HelpHeading>
         <div className="preview-form-grid settings-two-columns">
           <label>{t("plus.displaySettings.from")}<input type="time" value={settings.sleep_night_start} onChange={(event) => update("sleep_night_start", event.target.value)} /></label>
           <label>{t("plus.displaySettings.until")}<input type="time" value={settings.sleep_night_end} onChange={(event) => update("sleep_night_end", event.target.value)} /></label>
         </div>
-        <Help>{t("plus.settings.nightWindowHint")}</Help>
+
       </>)}
 
       {section("appearance", t("plus.settings.appearance"), <Icons.Activity />, "#F59E0B", <>
@@ -361,7 +362,7 @@ export default function SettingsTab({ childId, embedded = false, group = null })
           <label>{t("plus.settings.mode")}<select value={settings.theme} onChange={(event) => update("theme", event.target.value)}>{themeOptions}</select></label>
           <label>{t("plus.settings.colorScheme")}<select value={settings.accent} onChange={(event) => update("accent", event.target.value)}>{accentOptions}</select></label>
         </div>
-        <Help>{t("plus.nightAppearance.hint")}</Help>
+        <HelpHeading title={t("plus.settings.appearance")}>{t("plus.nightAppearance.hint")}</HelpHeading>
         <details className="settings-disclosure" open={group == null || undefined}><summary>{t("plus.settings.appearanceSchedule")}</summary>
         <label className="preview-check"><input type="checkbox" checked={Boolean(settings.appearance_schedule_enabled)} onChange={(event) => update("appearance_schedule_enabled", event.target.checked)} /> {t("plus.settings.enableSchedule")}</label>
         <div className="preview-form-grid settings-two-columns">
@@ -395,7 +396,7 @@ export default function SettingsTab({ childId, embedded = false, group = null })
           <option value="newest">{t("timelineNewest")}</option>
           <option value="oldest">{t("timelineOldest")}</option>
         </select></label>
-        <Help>{t("plus.settings.cardsPerTabHint")}</Help>
+        <HelpHeading title={t("plus.settings.cardsPerTab")}>{t("plus.settings.cardsPerTabHint")}</HelpHeading>
         {getTabCardGroups(t).map(({ tabId, label, cards }) => {
           const ordered = orderCards(cards, settings.tab_card_order[tabId]);
           const hidden = settings.tab_hidden_cards[tabId] || [];
@@ -422,15 +423,15 @@ export default function SettingsTab({ childId, embedded = false, group = null })
           <label>{t("plus.settings.notifyAt")}<input type="time" value={settings.bath_reminder_time} onChange={(event) => update("bath_reminder_time", event.target.value)} /></label>
         </div>
         <p className="form-hint">{t("plus.settings.bathHint", { last: humanDate(settings.last_bath, t), due: settings.bath_due_date ? humanDate(settings.bath_due_date, t) : "—" })}</p>
-        <div className="settings-subheading">{t("plus.careHeader")}</div>
-        <Help>{t("plus.careHeaderHint")}</Help>
+        <HelpHeading title={t("plus.careHeader")}>{t("plus.careHeaderHint")}</HelpHeading>
+
         <div className="preview-list">
-          {CARE_HEADER_TYPES.map((type) => <label className="preview-check" key={type}><input type="checkbox" checked={(settings.care_header_types || []).includes(type)} onChange={() => toggleCareHeader(type)} /> {t(`plus.careTypes.${type}`)}</label>)}
+          {CARE_HEADER_TYPES.map((type) => <label className={`preview-check care-header-option care-level-${type === "quick_wash" ? 2 : type === "full_wash" ? 1 : 0}`} key={type}><input type="checkbox" checked={(settings.care_header_types || []).includes(type)} onChange={() => toggleCareHeader(type)} /> <CareIcon type={type} /> {t(`plus.careTypes.${type}`)}</label>)}
         </div>
       </>)}
 
       {section("medications", t("plus.medicationList.title"), <Icons.Pill />, "#EF4444", <>
-        <Help>{t("plus.medicationList.hint")}</Help>
+        <HelpHeading title={t("plus.medicationList.title")}>{t("plus.medicationList.hint")}</HelpHeading>
         {medications.length === 0 && <p className="form-hint">{t("plus.medicationList.empty")}</p>}
         <div className="medication-list-editor">{medications.map((item, index) => <div className="medication-list-row" key={item.id}>
           <input aria-label={t("plus.medicationList.name")} value={item.name} maxLength={80} onChange={(event) => updateMedication(item.id, { name: event.target.value })} />
@@ -449,27 +450,27 @@ export default function SettingsTab({ childId, embedded = false, group = null })
       </>)}
 
       {section("notifications", t("plus.settings.notifications"), <Icons.Activity />, "#14B8A6", <>
-        <Help>{t("plus.settings.notificationsHint")}</Help>
-        <div className="settings-subheading">{t("plus.settings.notifyServices")}</div>
+
+        <HelpHeading title={t("plus.settings.notifyServices")}>{t("plus.settings.notificationsHint")}</HelpHeading>
         <div className="preview-list">
           {(haTargets.notify || []).map((service) => <label className="preview-check" key={service}><input type="checkbox" checked={(settings.notification_targets || []).includes(service)} onChange={() => toggleTarget("notification_targets", service)} /> {service}</label>)}
         </div>
-        <div className="settings-subheading">{t("plus.settings.voicePlayers")}</div>
-        <Help>{t("plus.settings.voicePlayersHint")}</Help>
+        <HelpHeading title={t("plus.settings.voicePlayers")}>{t("plus.settings.voicePlayersHint")}</HelpHeading>
+
         <div className="preview-list">
           {(haTargets.media_players || []).map((player) => <label className="preview-check" key={player.entity_id}><input type="checkbox" checked={(settings.media_player_targets || []).includes(player.entity_id)} onChange={() => toggleTarget("media_player_targets", player.entity_id)} /> {player.name} <small>({player.entity_id})</small></label>)}
           {!(haTargets.media_players || []).length && <span className="form-hint">{t("plus.settings.noMediaPlayers")}</span>}
         </div>
         <div className="preview-form-grid settings-one-column"><label>{t("plus.settings.voiceMethod")}<select value={settings.media_player_mode} onChange={(event) => update("media_player_mode", event.target.value)}><option value="custom">media_player.play_media (custom)</option><option value="alexa_tts">Alexa Media – TTS</option><option value="alexa_announce">Alexa Media – Announce</option></select></label></div>
-        <div className="settings-subheading">{t("plus.settings.testBuilder")}</div>
+        <HelpHeading title={t("plus.settings.testBuilder")}>{t("plus.settings.testHint")}</HelpHeading>
         <div className="preview-form-grid settings-one-column"><label>{t("plus.settings.testTitle")}<input value={test.title} onChange={(event) => setTest({ ...test, title: event.target.value })} /></label><label>{t("plus.settings.testMessage")}<textarea className="preview-textarea" value={test.message} onChange={(event) => setTest({ ...test, message: event.target.value })} /></label></div>
-        <Help>{t("plus.settings.testHint")}</Help>
+
         <button className="secondary-inline settings-inline-action" disabled={!test.message.trim()} onClick={sendTest}>{t("plus.settings.sendTest")}</button>
         {testStatus && <div className="notification-test-result">{testStatus}</div>}
       </>)}
 
       {section("calendar", t("plus.settings.calendar"), <Icons.Clipboard />, "#8B5CF6", <>
-        <Help>{t("plus.settings.calendarHint")}</Help>
+        <HelpHeading title={t("plus.settings.calendar")}>{t("plus.settings.calendarHint")}</HelpHeading>
         <div className="preview-list">
           {calendarTargets.map((calendar) => <label className="preview-check" key={calendar.entity_id}><input type="checkbox" checked={(settings.calendar_entities || []).includes(calendar.entity_id)} onChange={() => toggleTarget("calendar_entities", calendar.entity_id)} /> {calendar.name} <small>({calendar.entity_id})</small></label>)}
           {!calendarTargets.length && <span className="form-hint">{t("plus.settings.noCalendars")}</span>}
@@ -477,21 +478,21 @@ export default function SettingsTab({ childId, embedded = false, group = null })
       </>)}
 
       {section("homeAssistant", t("plus.settings.homeAssistantCare"), <Icons.Settings />, "#06B6D4", <>
-        <Help>{t("plus.settings.homeAssistantCareHint")}</Help>
+        <HelpHeading title={t("plus.settings.homeAssistantCare")}>{t("plus.settings.homeAssistantCareHint")}</HelpHeading>
         <div className="preview-list">
           {HA_CARE_TYPES.map((type) => <label className="preview-check" key={type}><input type="checkbox" checked={(settings.ha_care_allowed_types || []).includes(type)} onChange={() => toggleHomeAssistantCareType(type)} /> {t(`plus.careTypes.${type}`)}</label>)}
         </div>
-        <div className="settings-subheading">{t("plus.settings.homeAssistantPairing")}</div>
-        <Help>{t("plus.haActions.taskHint")}</Help>
+        <HelpHeading title={t("plus.settings.homeAssistantPairing")}>{t("plus.settings.homeAssistantPairingHint")}</HelpHeading>
+        <HelpHeading title={t("plus.tasks.title")}>{t("plus.haActions.taskHint")}</HelpHeading>
         <div className="preview-list">
           {haTasks.map((task) => <label className="preview-check" key={task.id}><input type="checkbox" checked={settings.ha_task_allowed_ids.includes(task.id)} onChange={() => toggleTarget("ha_task_allowed_ids", task.id)} /> {task.title} · ID {task.id}</label>)}
         </div>
         {!haTasks.length && <p className="form-hint">{t("plus.haActions.noTasks")}</p>}
-        <Help>{t("plus.haActions.measurementHint")}</Help>
+        <HelpHeading title={t("plus.settings.homeAssistantCare")}>{t("plus.haActions.measurementHint")}</HelpHeading>
         <div className="preview-list">
           {["temperature", "height", "weight"].map((type) => <label className="preview-check" key={type}><input type="checkbox" checked={settings.ha_measurement_allowed_types.includes(type)} onChange={() => toggleTarget("ha_measurement_allowed_types", type)} /> {t(`plus.haActions.types.${type}`)}</label>)}
         </div>
-        <Help>{t("plus.settings.homeAssistantPairingHint")}</Help>
+
         <button className="secondary-inline settings-inline-action" type="button" disabled={!settings.ha_care_allowed_types.length && !settings.ha_task_allowed_ids.length && !settings.ha_measurement_allowed_types.length} onClick={createPairing}>{t("plus.settings.createPairingCode")}</button>
         {pairing && <div className="notification-test-result"><strong>{t("plus.settings.pairingCode")}: {pairing.pairing_code}</strong><br /><small>{t("plus.settings.pairingExpires")}: {new Date(pairing.expires_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</small></div>}
         {pairingStatus && <div className="notification-test-result">{pairingStatus}</div>}

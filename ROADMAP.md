@@ -11,6 +11,17 @@ Baby Buddy Dashboard Plus remains a dashboard and companion for [Baby Buddy](htt
 - **Research** — worth investigating before a product decision.
 - **Candidate** — useful idea, but not committed to a release.
 
+## 2.6.7 — Completed
+
+- Preserve existing colours and shapes while making recent-event cards denser.
+- Show a running sleep timer in the latest-sleep card; cover edit, stop, discard and reload states.
+- Add shared Care category icons, the full bath / shower label and a visible washing hierarchy.
+- Anchor info buttons to visible headings and combine diaper-calculator explanations.
+- Short calendar-day labels and localized appointment dates.
+- Hide expired appointments without deleting them; allow showing them again.
+- Verified with synthetic desktop (1000px) and narrow (390px) browser fixtures.
+  Real touch hardware and post-install HA acceptance remain a maintainer check.
+
 ## 2.6.6 — Completed
 
 Combined the planned 2.6.6–2.6.8 work into one release: contextual help,

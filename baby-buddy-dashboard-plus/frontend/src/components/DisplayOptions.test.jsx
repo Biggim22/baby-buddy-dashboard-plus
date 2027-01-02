@@ -55,3 +55,10 @@ it("keeps both years for cross-year sleep", () => {
   const result = compactDate("2025-12-31T23:00", "2026-01-01T04:00", x => x);
   expect(result).toMatch(/2025.*→.*2026/);
 });
+it("opens contextual help without triggering its containing disclosure click handler", () => {
+  const toggle=vi.fn();
+  render(<div onClick={toggle}><Help label="Calendar">Calendar explanation</Help></div>);
+  fireEvent.click(screen.getByRole("button",{name:"Calendar"}));
+  expect(screen.getByText("Calendar explanation")).toBeVisible();
+  expect(toggle).not.toHaveBeenCalled();
+});

@@ -376,6 +376,7 @@ export default function App() {
             demoMode={data.demoMode}
             feedings={data.monthlyFeedings}
             weeklyFeedings={data.weeklyFeedings}
+            activeTimers={timer.activeTimers}
             sleepEntries={data.weeklySleep}
             weeklySleep={data.weeklySleep}
             changes={data.monthlyChanges}

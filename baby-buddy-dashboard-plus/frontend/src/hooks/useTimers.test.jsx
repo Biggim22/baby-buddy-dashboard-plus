@@ -44,4 +44,22 @@ describe("useTimers without a connection", () => {
     expect(api.deleteTimer).not.toHaveBeenCalled();
     await waitFor(() => expect(result.current.activeTimers).toHaveLength(0));
   });
+  it("edits and stops a server sleep timer and restores a running timer after remount", async () => {
+    api.updateTimer.mockResolvedValue({});
+    const timers=[{id:51,name:"sleep",start:"2026-12-01T08:00:00Z"}];
+    const {result,unmount}=renderHook(()=>useTimers(timers,1));
+    await waitFor(()=>expect(result.current.activeTimers).toHaveLength(1));
+    await act(()=>result.current.editTimer(51,"2026-12-01T07:45:00Z"));
+    expect(api.updateTimer).toHaveBeenCalledWith(51,{start:"2026-12-01T07:45:00Z"});
+    let stopped;
+    await act(async()=>{stopped=await result.current.stopTimer(51);});
+    expect(stopped.start.toISOString()).toBe("2026-12-01T07:45:00.000Z");
+    expect(result.current.activeTimers).toHaveLength(0);
+    unmount();
+    const restored=renderHook(()=>useTimers(timers,1));
+    await waitFor(()=>expect(restored.result.current.activeTimers[0]?.name).toBe("sleep"));
+    api.deleteTimer.mockResolvedValue({});
+    await act(()=>restored.result.current.discardTimer(51));
+    expect(restored.result.current.activeTimers).toHaveLength(0);
+  });
 });

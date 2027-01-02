@@ -56,26 +56,26 @@ def configure_measurement_api(client, unit_system: str, demo_mode: bool = False)
 
 BATH_TEXTS = {
     "de": {
-        "title": "Baby Buddy – Vollbad",
-        "tomorrow": "Das nächste Vollbad ist morgen fällig. Das letzte Vollbad war vor {age} Tagen.",
-        "today": "Das nächste Vollbad ist heute fällig. Das letzte Vollbad war vor {age} Tagen.",
-        "overdue": "Das nächste Vollbad ist seit {overdue} Tag(en) überfällig. Das letzte Vollbad war vor {age} Tagen.",
-        "none": "Es wurde noch kein Vollbad erfasst.",
+        "title": "Baby Buddy – Vollbad / Duschen",
+        "tomorrow": "Die Erinnerung an Vollbad / Duschen ist für morgen vorgesehen. Zuletzt erfasst vor {age} Tagen.",
+        "today": "Die Erinnerung an Vollbad / Duschen ist für heute vorgesehen. Zuletzt erfasst vor {age} Tagen.",
+        "overdue": "Die Erinnerung an Vollbad / Duschen liegt {overdue} Tag(e) zurück. Zuletzt erfasst vor {age} Tagen.",
+        "none": "Es wurde noch kein Vollbad / Duschen erfasst."
     },
     "en": {
-        "title": "Baby Buddy – Full bath",
-        "tomorrow": "The next full bath is due tomorrow. The last full bath was {age} days ago.",
-        "today": "The next full bath is due today. The last full bath was {age} days ago.",
-        "overdue": "The next full bath is {overdue} day(s) overdue. The last full bath was {age} days ago.",
-        "none": "No full bath has been recorded yet.",
+        "title": "Baby Buddy – Full bath / shower",
+        "tomorrow": "The full bath / shower reminder is set for tomorrow. Last recorded {age} days ago.",
+        "today": "The full bath / shower reminder is set for today. Last recorded {age} days ago.",
+        "overdue": "The full bath / shower reminder was {overdue} day(s) ago. Last recorded {age} days ago.",
+        "none": "No full bath / shower has been recorded yet."
     },
     "it": {
-        "title": "Baby Buddy – Bagno completo",
-        "tomorrow": "Il prossimo bagno completo è previsto per domani. L'ultimo bagno completo risale a {age} giorni fa.",
-        "today": "Il prossimo bagno completo è previsto per oggi. L'ultimo bagno completo risale a {age} giorni fa.",
-        "overdue": "Il prossimo bagno completo è in ritardo di {overdue} giorno/i. L'ultimo bagno completo risale a {age} giorni fa.",
-        "none": "Non è ancora stato registrato alcun bagno completo.",
-    },
+        "title": "Baby Buddy – Bagno completo / doccia",
+        "tomorrow": "Il promemoria bagno completo / doccia è previsto per domani. Ultima registrazione {age} giorni fa.",
+        "today": "Il promemoria bagno completo / doccia è previsto per oggi. Ultima registrazione {age} giorni fa.",
+        "overdue": "Il promemoria bagno completo / doccia risale a {overdue} giorno/i fa. Ultima registrazione {age} giorni fa.",
+        "none": "Non è ancora stato registrato alcun bagno completo / doccia."
+    }
 }
 
 TASK_TEXTS = {

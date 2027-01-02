@@ -43,7 +43,12 @@ export function Help({ children, label }) {
     onKeyDown={e => { if (e.key === "Escape") { e.stopPropagation(); setOpen(false); setHover(false); } }}>
     <button type="button" className="help-toggle" aria-label={label || t("ui.info")} aria-expanded={open || hover} aria-controls={id}
       onFocus={e => { if (e.target.matches(":focus-visible")) setHover(true); }} onBlur={() => { setOpen(false); setHover(false); }}
-      onClick={() => { setOpen(!open); setHover(false); }}>ⓘ</button>
+      onClick={e => { e.stopPropagation(); setOpen(!open); setHover(false); }}>ⓘ</button>
     <div id={id} hidden={!open && !hover} className="form-hint help-text">{children}</div>
   </div>;
+}
+
+
+export function HelpHeading({ title, children }) {
+  return <div className="contextual-help"><span>{title}</span><Help label={title}>{children}</Help></div>;
 }

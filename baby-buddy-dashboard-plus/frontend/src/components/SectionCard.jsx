@@ -40,13 +40,14 @@ export default function SectionCard({ title, icon, children, color, actions, sty
             fontWeight: 600,
             color: "var(--text)",
             letterSpacing: "-0.01em",
-            flex: 1,
+            minWidth: 0,
           }}
         >
           {title}
         </span>
-        {onAdd && <button className="section-add" type="button" aria-label={addLabel || title} onClick={onAdd}>＋</button>}
         {help && <Help label={title}>{help}</Help>}
+        <span aria-hidden="true" style={{ flex: 1 }} />
+        {onAdd && <button className="section-add" type="button" aria-label={addLabel || title} onClick={onAdd}>＋</button>}
         {actions}
       </div>
       <div style={{ padding: "var(--section-body, 8px 16px 14px)" }}>{children}</div>

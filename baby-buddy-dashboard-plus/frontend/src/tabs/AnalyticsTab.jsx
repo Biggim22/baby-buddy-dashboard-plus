@@ -157,7 +157,8 @@ function tummyData(entries, locale) {
   return days.map((day) => ({ ...day, minuten: Math.round(day.minuten) }));
 }
 
-function windowLabel(start, end, locale) {
+export function windowLabel(start, end, locale, mode = "rolling") {
+  if (mode === "calendar") return start.toLocaleDateString(locale, { weekday:"short", day:"2-digit", month:"2-digit" }).replaceAll(",", "");
   const options = { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: getTimeFormat() === "12h" };
   return `${start.toLocaleString(locale, options)}–${end.toLocaleString(locale, options)}`;
 }
@@ -173,7 +174,7 @@ export default function AnalyticsTab({ childId, birthDate, childSex, hiddenCards
   const updateBreastChartMode = (mode) => { setBreastChartMode(mode); try { localStorage.setItem("bbd_breast_chart_mode", mode); } catch { /* preference remains active for this session */ } };
   const shownSleep = useMemo(() => sleepWindows(weeklySleep, sleepPeriodMode, 7, new Date(), nightWindow).map(window => ({
     day: (sleepPeriodMode === "calendar" ? window.start : window.end).toLocaleDateString(locale, { weekday: "short" }) + (window.partial ? " *" : ""),
-    period: windowLabel(window.start, window.end, locale),
+    period: windowLabel(window.start, window.end, locale, sleepPeriodMode),
     minuten: window[sleepMode],
   })), [weeklySleep, sleepMode, sleepPeriodMode, nightWindow, locale]);
   useEffect(() => { if (childId) api.getLocalSettings(childId).then((value) => { setSleepPeriodMode(value.analytics_sleep_period_mode || "rolling"); setNightWindow(nightWindowFromSettings(value)); }).catch(() => {}); }, [childId]);

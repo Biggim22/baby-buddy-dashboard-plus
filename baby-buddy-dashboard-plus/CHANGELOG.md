@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.6.7
+
+- Hide past appointments automatically without deleting records; allow showing them again. Local appointments without end times remain visible until the day ends; calendar events use their exclusive end time.
+- Anchor every explanatory info control to a visible heading, including the Calendar card, and keep card info next to its title.
+
+- Localized appointment dates, explicit empty-upcoming state and contextual explanation of the visibility rule.
+- Include baths and showers consistently in reminder text, without changing stored categories.
+- Keep the existing colours and card shapes, with denser last-event cards.
+- Show active sleep timers as ongoing in the latest-sleep card instead of the previous completed sleep.
+- Match Overview Care rows to the other cards and add shared decorative category icons in Care and its settings.
+- Rename the bath category to full bath / shower without changing stored identifiers or existing entries; make the washing hierarchy visible in settings.
+- Consolidate diaper-calculator help at its card heading.
+- Shorten calendar-day sleep labels to weekday and date; retain time spans for rolling windows.
+
 ## 2.6.6
 
 - Show explanations on demand via an info button, always or never. Choose comfortable, compact or minimal layouts per browser.

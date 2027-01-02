@@ -1,11 +1,16 @@
-import { Help } from "./DisplayOptions";
+import { appointmentIsPast } from "../utils/appointments";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
 import { Icons } from "./Icons";
 import Modal, { FormButton, FormError, FormField, FormInput, FormSelect } from "./Modal";
 import SectionCard from "./SectionCard";
-import { useTranslation } from "../locales";
+import { getLocale, useTranslation } from "../locales";
 import { logError } from "../utils/errorLog";
+
+export function appointmentDate(value, locale = getLocale()) {
+  const date = new Date(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(String(value)) ? value + "T00:00:00" : value);
+  return Number.isFinite(+date) ? date.toLocaleDateString(locale, { weekday:"short", day:"2-digit", month:"2-digit", year:"numeric" }).replaceAll(",", "") : value;
+}
 
 const today = () => new Date().toLocaleDateString("sv-SE");
 
@@ -118,7 +123,7 @@ export function TaskRows({ tasks, onReload, editable = false, onEdit, showCheckb
       {showCheckbox && <input type="checkbox" checked={Boolean(task.completed)} onChange={(event) => toggle(task, event.target.checked)} />}
       <button className="preview-row-main" onClick={() => editable && onEdit(task)}>
         <strong>{task.title}</strong>
-        <span>{task.task_kind === "appointment" ? `${t("plus.tasks.appointment")} · ${task.start_date}${task.appointment_time ? ` · ${task.appointment_time}` : ""}${task.reminder_time ? ` · ${t("plus.tasks.reminderAt")} ${task.reminder_time}` : ""}` : `${t("plus.tasks.task")}${task.reminder_time ? ` · ${t("plus.tasks.reminderAt")} ${task.reminder_time}` : ""}${task.display_after !== "00:00" ? ` · ${t("plus.tasks.displayAfter")} ${task.display_after}` : ""}`}</span>
+        <span>{task.task_kind === "appointment" ? `${t("plus.tasks.appointment")} · ${appointmentDate(task.start_date)}${task.appointment_time ? ` · ${task.appointment_time}` : ""}${task.reminder_time ? ` · ${t("plus.tasks.reminderAt")} ${task.reminder_time}` : ""}` : `${t("plus.tasks.task")}${task.reminder_time ? ` · ${t("plus.tasks.reminderAt")} ${task.reminder_time}` : ""}${task.display_after !== "00:00" ? ` · ${t("plus.tasks.displayAfter")} ${task.display_after}` : ""}`}</span>
       </button>
       {editable && <button className="danger-icon" onClick={() => remove(task)}>{t("plus.delete")}</button>}
     </div>
@@ -149,8 +154,18 @@ export default function TasksTab({ childId, hiddenCards = [], cardOrder = [] }) 
   const [calendarEvents, setCalendarEvents] = useState([]);
   const [calendarError, setCalendarError] = useState("");
   const [calendarAction, setCalendarAction] = useState("");
+  const [showPast, setShowPast] = useState(false);
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const update = () => setNow(new Date());
+    const interval = setInterval(update, 30000);
+    window.addEventListener("focus", update);
+    document.addEventListener("visibilitychange", update);
+    return () => { clearInterval(interval); window.removeEventListener("focus", update); document.removeEventListener("visibilitychange", update); };
+  }, []);
   const taskItems = tasks.filter((task) => task.task_kind !== "appointment");
-  const appointments = tasks.filter((task) => task.task_kind === "appointment");
+  const appointments = tasks.filter((task) => task.task_kind === "appointment" && (showPast || !appointmentIsPast(task, now)));
+  const visibleCalendarEvents = calendarEvents.filter(event => showPast || !appointmentIsPast(event, now));
   const openNew = (kind) => { setNewKind(kind); setEditing(null); };
   const orderOf = (id) => { const index = cardOrder.indexOf(id); return index < 0 ? 99 : index; };
   const loadCalendar = useCallback(async () => {
@@ -189,16 +204,16 @@ export default function TasksTab({ childId, hiddenCards = [], cardOrder = [] }) 
       {!error && taskItems.length === 0 && <div className="empty-state">{t("plus.tasks.none")}</div>}
       <TaskRows tasks={taskItems} onReload={load} editable onEdit={setEditing} />
     </SectionCard>}
-    {!hiddenCards.includes("appointments") && <SectionCard style={{ order: orderOf("appointments") }} title={t("plus.tasks.appointments")} icon={<Icons.Clipboard />} color="#F59E0B">
-      {!error && appointments.length === 0 && <div className="empty-state">{t("plus.tasks.noAppointments")}</div>}
+    {!hiddenCards.includes("appointments") && <SectionCard style={{ order: orderOf("appointments") }} help={t("appointmentsVisibilityHint")} title={t("plus.tasks.appointments")} icon={<Icons.Clipboard />} color="#F59E0B">
+      <label className="preview-check"><input type="checkbox" checked={showPast} onChange={event => setShowPast(event.target.checked)} />{t("showPastAppointments")}</label>
+      {!error && appointments.length === 0 && <div className="empty-state">{t(showPast ? "plus.tasks.noAppointments" : "noUpcomingAppointments")}</div>}
       <TaskRows tasks={appointments} onReload={load} editable onEdit={setEditing} showCheckbox={false} />
     </SectionCard>}
-    {!hiddenCards.includes("calendar") && <SectionCard style={{ order: orderOf("calendar") }} title={t("plus.tasks.calendar")} icon={<Icons.Clipboard />} color="#8B5CF6">
-      <Help>{t("plus.tasks.calendarHint")}</Help>
+    {!hiddenCards.includes("calendar") && <SectionCard style={{ order: orderOf("calendar") }} help={t("plus.tasks.calendarHint")} title={t("plus.tasks.calendar")} icon={<Icons.Clipboard />} color="#8B5CF6">
       {!calendarEntities.length && <div className="empty-state">{t("plus.tasks.noCalendarsSelected")}</div>}
       {calendarError && <div className="preview-error">{calendarError}</div>}
-      {!!calendarEntities.length && !calendarError && !calendarEvents.length && <div className="empty-state">{t("plus.tasks.noCalendarEvents")}</div>}
-      <div className="preview-list">{calendarEvents.map((event) => <div className="preview-row" key={`${event.calendar_entity_id}-${event.start}-${event.summary}`}><div className="preview-grow"><strong>{event.summary}</strong><span>{event.start}{event.location ? ` · ${event.location}` : ""}</span></div><button className="secondary-inline" disabled={calendarAction === event.start} onClick={() => importEvent(event)}>{calendarAction === event.start ? t("plus.saving") : t("plus.tasks.importAppointment")}</button></div>)}</div>
+      {!!calendarEntities.length && !calendarError && !visibleCalendarEvents.length && <div className="empty-state">{t("plus.tasks.noCalendarEvents")}</div>}
+      <div className="preview-list">{visibleCalendarEvents.map((event) => <div className="preview-row" key={`${event.calendar_entity_id}-${event.start}-${event.summary}`}><div className="preview-grow"><strong>{event.summary}</strong><span>{event.start}{event.location ? ` · ${event.location}` : ""}</span></div><button className="secondary-inline" disabled={calendarAction === event.start} onClick={() => importEvent(event)}>{calendarAction === event.start ? t("plus.saving") : t("plus.tasks.importAppointment")}</button></div>)}</div>
     </SectionCard>}
     {editing !== undefined && <TaskForm childId={childId} entry={editing} initialKind={newKind} calendarTargets={calendarTargets} calendarEntities={calendarEntities} onClose={() => setEditing(undefined)} onSaved={load} />}
   </div>;

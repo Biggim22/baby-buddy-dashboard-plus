@@ -1,3 +1,4 @@
+import CareIcon from "../components/CareIcon";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
 import { Icons } from "../components/Icons";
@@ -298,7 +299,7 @@ export default function CareTab({ childId, hiddenCards = [], cardOrder = [], aut
       </div>}
       {!hiddenCards.includes("summary") && <div className="care-summary-list" style={{ order: orderOf("summary") }}>
         {headerCards.map(({ type, entry }) => <div className="care-summary-row" key={type}>
-          <span>{labels[type] || type}</span>
+          <span className="care-labelled"><CareIcon type={type} />{labels[type] || type}</span>
           <strong>{ago(entry?.time)}</strong>
           <small>{entry ? `${labels[entry.care_type] || entry.care_type} · ${new Date(entry.time).toLocaleString()}` : type === "bath" ? t("plus.bathReminderAfter", { days: settings.bath_reminder_days || 7 }) : t("plus.notRecorded")}</small>
         </div>)}
@@ -313,7 +314,7 @@ export default function CareTab({ childId, hiddenCards = [], cardOrder = [], aut
           {entries.map((entry) => (
             <div className="preview-row" key={entry.id}>
               <button className="preview-row-main" onClick={() => setEditing(entry)}>
-                <strong>{entry.category_label || labels[entry.care_type] || entry.care_type}</strong>
+                <strong className="care-labelled"><CareIcon type={entry.care_type} />{entry.category_label || labels[entry.care_type] || entry.care_type}</strong>
                 <span>{new Date(entry.time).toLocaleString()}{entry.notes ? ` · ${entry.notes}` : ""}</span>
               </button>
             </div>

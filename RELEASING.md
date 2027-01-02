@@ -68,6 +68,16 @@ For 2.4.7, verify the integration version and registration of `complete_task`, `
 
 If an update fails during image build, open the Home Assistant Supervisor log. The most useful lines are the first actual `ERROR`, `failed`, or `exit code` line before the generic “unknown error occurred while trying to build the image” message.
 
+## 2.6.7 acceptance checks
+
+- Add-on-only update; no new HACS integration version or data migration.
+- Reload open browser tabs after updating and verify the settings version is 2.6.7.
+- Check Care icons, washing hierarchy, long translated labels and info controls at narrow widths.
+- Check latest sleep while starting, editing, stopping/saving and discarding a timer.
+- Check hidden past appointments, the show-past control and upcoming empty state.
+- Local synthetic browser review covers 1000px and 390px layouts, not physical touch devices.
+- Do not use real family records for write tests without explicit approval.
+
 ## Rollback
 
 Keep a Home Assistant backup before releases that alter data. For a simple application regression without a schema migration, reinstalling or selecting the previous add-on version/source restores application code but does not erase the `/data` database. Do not delete the app-data directory as part of a rollback unless you explicitly intend to discard local care, tasks, appointments and settings.

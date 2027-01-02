@@ -1,3 +1,4 @@
+import CareIcon from "../components/CareIcon";
 import { useDisplay } from "../components/DisplayOptions";
 import { CareForm } from "./CareTab";
 import { nightWindowFromSettings, sleepWindows } from "../utils/sleep";
@@ -31,7 +32,7 @@ function relativeTime(value, t) {
 }
 
 function durationText(value) {
-  const minutes = Math.round(parseDuration(value) * 60);
+  const minutes = Math.round(parseDuration(String(value || "")) * 60);
   if (!minutes) return "–";
   if (getLanguage() === "de") return minutes < 60 ? `${minutes} Min.` : `${Math.floor(minutes / 60)} Std. ${minutes % 60} Min.`;
   return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)}h ${minutes % 60}min`;
@@ -61,13 +62,13 @@ function nextDoseText(entry, t) {
   return t("plus.overview.nextDose", { time: formatTime(next) });
 }
 
-function LatestEvent({ title, icon, color, entry, time, primary, detail, extra, onClick, t }) {
+export function LatestEvent({ title, icon, color, entry, time, primary, detail, extra, onClick, t, running = false }) {
   return (
-    <button className="latest-event-card" style={{ "--event-color": color }} onClick={entry && onClick ? onClick : undefined} disabled={!entry}>
+    <button className="latest-event-card" style={{ "--event-color": color }} onClick={entry && onClick ? onClick : undefined} disabled={!entry || running}>
       <span className="latest-event-icon">{icon}</span>
       <span className="latest-event-content">
         <strong>{title}</strong>
-        <span className="latest-event-age">{entry ? relativeTime(time, t) : t("plus.overview.noEntry")}</span>
+        <span className="latest-event-age">{running ? t("time.ongoing") : entry ? relativeTime(time, t) : t("plus.overview.noEntry")}</span>
         {entry && <span>{primary}</span>}
         {entry && detail && <small>{detail}</small>}
         {extra && <small className="latest-event-extra">{extra}</small>}
@@ -106,11 +107,11 @@ export function CareSummary({ childId, settings, onOpen }) {
     {latest === null ? t("plus.loading") : latest === false ? <button className="care-row" onClick={() => setRevision(x => x + 1)}>{t("ui.retry")}</button> :
       types.filter(type => type !== "caraway_suppository").map(type => {
         const entry = latest.find(row => (matches[type] || [type]).includes(row.care_type));
-        return <button key={type} className="care-row" disabled={!entry} onClick={() => setDraft({ entry })}>
-          <span>{t("plus.careTypes."+type)}</span><span>{entry ? relativeTime(entry.time, t) : t("plus.notRecorded")}</span>
+        return <button key={type} className="care-overview-row" disabled={!entry} onClick={() => setDraft({ entry })}>
+          <CareIcon type={type} /><span className="care-overview-label">{t("plus.careTypes."+type)}</span><small>{entry ? relativeTime(entry.time, t) : t("plus.notRecorded")}</small>
         </button>;
       })}
-    <button className="care-row" onClick={onOpen}>{t("plus.careHistory")} →</button>
+    <button className="expand-toggle care-overview-history" onClick={onOpen}>{t("plus.careHistory")} →</button>
     {draft && <CareForm childId={childId} entry={draft.entry} onSaved={() => setRevision(x => x + 1)} onClose={() => setDraft(null)} />}
   </SectionCard>;
 }
@@ -144,7 +145,7 @@ function CompactHistoryChart({ data, dataKey, color, unit = "" }) {
   return <div className="overview-mini-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={data} barSize={14}><CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} /><XAxis dataKey={labelKey} tick={{ fill: "var(--text-dim)", fontSize: 10 }} axisLine={false} tickLine={false} /><YAxis hide /><Tooltip formatter={(value) => [`${Math.round(value * 10) / 10}${unit}`, ""]} contentStyle={{ background: "var(--tooltip-bg)", border: "1px solid var(--border)" }} /><Bar dataKey={dataKey} fill={color} radius={[5, 5, 0, 0]}>{data.map((_, i) => <Cell key={i} fillOpacity={i === data.length - 1 ? 0.45 : 1} />)}</Bar></BarChart></ResponsiveContainer></div>;
 }
 
-export default function OverviewTab({ childId, feedings, weeklyFeedings, sleepEntries, weeklySleep, changes, lastSolidChange, tummyTimes, medications, onOpenCare, onEditEntry }) {
+export default function OverviewTab({ childId, activeTimers = [], feedings, weeklyFeedings, sleepEntries, weeklySleep, changes, lastSolidChange, tummyTimes, medications, onOpenCare, onEditEntry }) {
   const t = useTranslation();
   const units = useUnits();
   const { density } = useDisplay();
@@ -168,14 +169,16 @@ export default function OverviewTab({ childId, feedings, weeklyFeedings, sleepEn
   const latestFeeding = feedings[0];
   // Baby Buddy's own "time diff based on end" is a site setting that the API does not expose.
   const feedingAgeBasis = settings.overview_feeding_age_basis === "start" ? "start" : "end";
-  const latestSleep = sleepEntries[0];
+  const runningSleep = activeTimers.filter(timer => timer.name === "sleep" && Number.isFinite(new Date(timer.start).getTime()))
+    .sort((a, b) => new Date(b.start) - new Date(a.start))[0];
+  const latestSleep = runningSleep ? { start: runningSleep.start, duration: Math.max(0, (Date.now() - new Date(runningSleep.start).getTime()) / 3600000) } : sleepEntries[0];
   const latestDiaper = changes[0];
   const latestSolid = lastSolidChange || changes.find((entry) => entry.solid);
   const latestMedication = medications[0];
   const latestTummy = tummyTimes[0];
   const latestCards = {
     feeding: <LatestEvent t={t} key="feeding" title={t("plus.overview.latestFeeding")} icon={<Icons.Bottle />} color={colors.feeding} entry={latestFeeding} time={feedingAgeBasis === "start" ? latestFeeding?.start || latestFeeding?.end : latestFeeding?.end || latestFeeding?.start} primary={latestFeeding && `${formatTime(latestFeeding.start)}–${formatTime(latestFeeding.end || latestFeeding.start)} · ${durationText(latestFeeding.duration)}`} detail={feedingLabel(latestFeeding, units.volume, t)} onClick={() => onEditEntry?.("feeding", latestFeeding)} />,
-    sleep: <LatestEvent t={t} key="sleep" title={t("plus.overview.latestSleep")} icon={<Icons.Moon />} color={colors.sleep} entry={latestSleep} time={latestSleep?.end || latestSleep?.start} primary={latestSleep && `${formatTime(latestSleep.start)}–${latestSleep.end ? formatTime(latestSleep.end) : t("time.ongoing")}`} detail={latestSleep && durationText(latestSleep.duration)} onClick={() => onEditEntry?.("sleep", latestSleep)} />,
+    sleep: <LatestEvent running={!!runningSleep} t={t} key="sleep" title={t("plus.overview.latestSleep")} icon={<Icons.Moon />} color={colors.sleep} entry={latestSleep} time={latestSleep?.end || latestSleep?.start} primary={latestSleep && `${formatTime(latestSleep.start)}–${latestSleep.end ? formatTime(latestSleep.end) : t("time.ongoing")} · ${durationText(latestSleep.duration)}`} onClick={() => onEditEntry?.("sleep", latestSleep)} />,
     diapers: <LatestEvent t={t} key="diapers" title={t("plus.overview.latestDiaper")} icon={<Icons.Droplet />} color={colors.diaper} entry={latestDiaper} time={latestDiaper?.time} primary={latestDiaper && `${formatTime(latestDiaper.time)} · ${diaperType(latestDiaper, t)}`} extra={latestSolid ? t("plus.overview.lastSolid", { age: relativeTime(latestSolid.time, t), time: formatTime(latestSolid.time) }) : t("plus.overview.noSolid")} onClick={() => onEditEntry?.("diaper", latestDiaper)} />,
     medication: <LatestEvent t={t} key="medication" title={t("plus.overview.latestMedication")} icon={<Icons.Heart />} color={colors.temp} entry={latestMedication} time={latestMedication?.time} primary={latestMedication && `${latestMedication.name}${latestMedication.dosage != null ? ` · ${latestMedication.dosage} ${latestMedication.dosage_unit}` : ""}`} detail={nextDoseText(latestMedication, t)} onClick={() => onEditEntry?.("medication", latestMedication)} />,
     tummy: <LatestEvent t={t} key="tummy" title={t("plus.overview.latestTummy")} icon={<Icons.Sun />} color={colors.tummy} entry={latestTummy} time={latestTummy?.end || latestTummy?.start} primary={latestTummy && `${formatTime(latestTummy.start)}–${latestTummy.end ? formatTime(latestTummy.end) : t("time.ongoing")}`} detail={latestTummy && durationText(latestTummy.duration)} onClick={() => onEditEntry?.("tummy", latestTummy)} />,
